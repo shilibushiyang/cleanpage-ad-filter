@@ -1,6 +1,84 @@
-# 清页 · 广告与干扰过滤
+# CleanPage · Ad & Clutter Filter
 
-**CleanPage · Ad & Clutter Filter** —— 一个面向 Microsoft Edge / Chromium 的通用网页净化扩展（Manifest V3），界面支持简体中文与 English。
+**清页 · 广告与干扰过滤** — 一个面向 Microsoft Edge / Chromium 的通用网页净化扩展（Manifest V3），界面支持 English 与简体中文。
+
+[English Introduction](#english-introduction) · [简体中文说明](#简体中文说明)
+
+---
+
+## English Introduction
+
+**CleanPage · Ad & Clutter Filter** is a general-purpose page-cleaning extension for Microsoft Edge / Chromium (Manifest V3) with a Simplified Chinese and English interface.
+
+It does one thing: hides promo cards, ad slots, floating overlays and video-page ads locally in your browser, and blocks common third-party ad requests. It never modifies remote accounts, never writes site blocklists or settings, and contains no site-specific tag or account blocking features.
+
+> Settings stay on this device. CleanPage is an independent project and is not affiliated with, endorsed by, or connected to any website or service. Generic categories are used throughout the public docs; no real site names or trademarks are listed. `www.xxx.com` is a neutral placeholder.
+
+**Version 0.3.0** · [Changelog](CHANGELOG.md) · [Privacy Policy](docs/privacy-policy.md) · [Release Checklist](docs/release-checklist.md)
+
+### Highlights
+
+- **Five filter categories, individually switchable**: feed & search promos, page ad slots, floating overlays, video-page promos, and ad request blocking (advanced).
+- **Master switch**: pauses all filtering and disables the network ruleset at once.
+- **Per-site control**: pause or resume filtering per base domain with subdomain inheritance; shared-hosting subdomains are isolated so pausing one page does not affect the whole platform.
+- **Smart short-label detection**: hides cards marked with exact short labels such as “Sponsored” or “Promoted”; ordinary text mentioning those words is left alone.
+- **Element picker**: click an element on the page to hide it; use `↑` / `↓` to widen or narrow the selection, and `Esc` or right-click to cancel.
+- **Custom hiding rules**: selectors, domain restrictions, exceptions and comments, validated line by line before saving.
+- **Bilingual UI**: follows the browser language by default (Chinese browsers show Chinese, English browsers show English), and can be switched anytime with the `中文 / EN` control in the popup footer. The page picker and rule validation messages follow the selected language too.
+- **Accurate badge**: shows how many items were hidden on the current page (up to `99+`); stale badges are cleared on navigation.
+
+### Install (unpacked)
+
+1. Open `edge://extensions/` in Microsoft Edge (or the extension page in another Chromium browser).
+2. Turn on Developer mode.
+3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.0/`.
+4. Click the CleanPage toolbar icon on any web page.
+
+For store upload use `dist/cleanpage-ad-filter-store-v0.3.0.zip` (its root contains `manifest.json`, plus `LICENSE` and `NOTICE.txt`).
+
+### Permissions & privacy
+
+- `storage`: saves switches, UI language, paused sites and custom rules locally.
+- `activeTab` + `scripting`: reads the current host when you click the extension icon and injects the content script if the tab was opened before installation.
+- `declarativeNetRequest`: toggles the bundled static ad-request ruleset (82 rules, never `main_frame`) and adds high-priority allow rules for paused sites.
+- No `host_permissions`, no `tabs`, `webRequest`, `cookies`, `history` or `downloads`. No remote code, no analytics, no accounts, no data collection. All settings stay in `chrome.storage.local`. See [`docs/privacy-policy.md`](docs/privacy-policy.md).
+
+### Custom rule syntax
+
+One rule per line:
+
+| Syntax | Meaning | Example |
+| --- | --- | --- |
+| `selector` / `##selector` | Hide matching elements on every site | `##.ad-banner` |
+| `domain##selector` | Hide on a domain and its subdomains | `www.xxx.com##.sponsor-card` |
+| `domain1,domain2##selector` | Share one rule across domains | `www.xxx.com,m.xxx.com##.promo` |
+| `domain#@#selector` | Exception: cancel a hiding rule on a domain | `www.xxx.com#@#.ad-banner` |
+| `~domain##selector` | Apply everywhere except the listed domain | `~www.xxx.com##.ad-banner` |
+| `! comment` | Ignored comment | `! note` |
+
+> All domains in the table are placeholders and do not refer to any real website.
+
+Only CSS selectors that hide elements are accepted. Whole-page hiding (`html` / `body`), targeting the extension's own UI, scripts and network rules are rejected. `:has()` is supported and legacy `:-abp-has` is normalized. Up to 12,000 characters are stored; invalid lines disable saving with localized feedback.
+
+### Development & tests
+
+Requires Node.js 22+; E2E tests require Microsoft Edge on Windows.
+
+```powershell
+node tools/build.mjs
+node --test tests/unit-core.test.mjs
+node tests/e2e-cdp.mjs
+```
+
+### License
+
+Licensed under the **PolyForm Noncommercial License 1.0.0** (© 2026 shilibushiyang). Free and open source; resale, paid distribution, or any commercial use is prohibited. Keep `LICENSE`, `NOTICE.txt` and copyright headers when redistributing. Official source: <https://github.com/shilibushiyang/cleanpage-ad-filter>. If you paid for this extension, request a refund and report the seller.
+
+---
+
+## 简体中文说明
+
+**清页 · 广告与干扰过滤**是一个面向 Microsoft Edge / Chromium 的通用网页净化扩展（Manifest V3），界面支持简体中文与 English。
 
 它只做一件事：在浏览器本地隐藏网页里的推广卡片、广告位、浮窗与视频播放页广告，并拦截常见第三方广告请求。不修改远端账号，不写入任何站点的黑名单或设置，也不包含标签屏蔽、账号屏蔽等站点专属功能。
 
@@ -192,71 +270,3 @@ node tests/e2e-cdp.mjs
 - 公开文案、界面与商店素材中不出现任何真实网站名称或商标；内置规则源码中的站点适配仅用于本地隐藏，不代表任何合作或授权关系。
 
 完整条款见 [`LICENSE`](LICENSE)，官方来源与举报说明见 [`NOTICE.txt`](NOTICE.txt)。项目主页：<https://github.com/shilibushiyang/cleanpage-ad-filter>。发布步骤见 [`docs/release-checklist.md`](docs/release-checklist.md)。
-
----
-
-## English
-
-**CleanPage · Ad & Clutter Filter** is a general-purpose page-cleaning extension for Microsoft Edge / Chromium (Manifest V3) with a Simplified Chinese and English interface.
-
-It does one thing: hides promo cards, ad slots, floating overlays and video-page ads locally in your browser, and blocks common third-party ad requests. It never modifies remote accounts, never writes site blocklists or settings, and contains no site-specific tag or account blocking features.
-
-> Settings stay on this device. CleanPage is an independent project and is not affiliated with, endorsed by, or connected to any website or service. Generic categories are used throughout the public docs; no real site names or trademarks are listed.
-
-### Highlights
-
-- **Five filter categories, individually switchable**: feed & search promos, page ad slots, floating overlays, video-page promos, and ad request blocking (advanced).
-- **Master switch**: pauses all filtering and disables the network ruleset at once.
-- **Per-site control**: pause or resume filtering per base domain with subdomain inheritance; shared-hosting subdomains are isolated so pausing one page does not affect the whole platform.
-- **Smart short-label detection**: hides cards marked with exact short labels such as “Sponsored” or “Promoted”; ordinary text mentioning those words is left alone.
-- **Element picker**: click an element on the page to hide it; use `↑` / `↓` to widen or narrow the selection, and `Esc` or right-click to cancel.
-- **Custom hiding rules**: selectors, domain restrictions, exceptions and comments, validated line by line before saving.
-- **Bilingual UI**: follows the browser language by default (Chinese browsers show Chinese, English browsers show English), and can be switched anytime with the `中文 / EN` control in the popup footer. The page picker and rule validation messages follow the selected language too.
-- **Accurate badge**: shows how many items were hidden on the current page (up to `99+`); stale badges are cleared on navigation.
-
-### Install (unpacked)
-
-1. Open `edge://extensions/` in Microsoft Edge (or the extension page in another Chromium browser).
-2. Turn on Developer mode.
-3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.0/`.
-4. Click the CleanPage toolbar icon on any web page.
-
-For store upload use `dist/cleanpage-ad-filter-store-v0.3.0.zip` (its root contains `manifest.json`, plus `LICENSE` and `NOTICE.txt`).
-
-### Permissions & privacy
-
-- `storage`: saves switches, UI language, paused sites and custom rules locally.
-- `activeTab` + `scripting`: reads the current host when you click the extension icon and injects the content script if the tab was opened before installation.
-- `declarativeNetRequest`: toggles the bundled static ad-request ruleset (82 rules, never `main_frame`) and adds high-priority allow rules for paused sites.
-- No `host_permissions`, no `tabs`, `webRequest`, `cookies`, `history` or `downloads`. No remote code, no analytics, no accounts, no data collection. All settings stay in `chrome.storage.local`. See [`docs/privacy-policy.md`](docs/privacy-policy.md).
-
-### Custom rule syntax
-
-One rule per line:
-
-| Syntax | Meaning | Example |
-| --- | --- | --- |
-| `selector` / `##selector` | Hide matching elements on every site | `##.ad-banner` |
-| `domain##selector` | Hide on a domain and its subdomains | `www.xxx.com##.sponsor-card` |
-| `domain1,domain2##selector` | Share one rule across domains | `www.xxx.com,m.xxx.com##.promo` |
-| `domain#@#selector` | Exception: cancel a hiding rule on a domain | `www.xxx.com#@#.ad-banner` |
-| `~domain##selector` | Apply everywhere except the listed domain | `~www.xxx.com##.ad-banner` |
-| `! comment` | Ignored comment | `! note` |
-
-> All domains in the table are placeholders and do not refer to any real website.
-
-Only CSS selectors that hide elements are accepted. Whole-page hiding (`html` / `body`), targeting the extension's own UI, scripts and network rules are rejected. `:has()` is supported and legacy `:-abp-has` is normalized. Up to 12,000 characters are stored; invalid lines disable saving with localized feedback.
-
-### Development & tests
-
-Requires Node.js 22+; E2E tests require Microsoft Edge on Windows.
-
-```powershell
-node tools/build.mjs
-node --test tests/unit-core.test.mjs
-node tests/e2e-cdp.mjs
-```
-
-### License
-
-Licensed under the **PolyForm Noncommercial License 1.0.0** (© 2026 shilibushiyang). Free and open source; resale, paid distribution, or any commercial use is prohibited. Keep `LICENSE`, `NOTICE.txt` and copyright headers when redistributing. Official source: <https://github.com/shilibushiyang/cleanpage-ad-filter>. If you paid for this extension, request a refund and report the seller.
