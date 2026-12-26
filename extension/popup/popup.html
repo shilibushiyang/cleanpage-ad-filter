@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="docTitle">清页 · 广告与干扰过滤</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="9" fill="currentColor"/>
+            <path d="M11 8.2h6.3l4.7 4.6v10.4a1.6 1.6 0 0 1-1.6 1.6H11a1.6 1.6 0 0 1-1.6-1.6V9.8A1.6 1.6 0 0 1 11 8.2Z" fill="#ffffff"/>
+            <path d="M17.3 8.2v4.6h4.7" fill="#d1fae5"/>
+            <path d="M12.6 16.2h6.2M12.6 19.2h4.1" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="m22.4 5.4.7 1.7 1.8.7-1.8.7-.7 1.7-.7-1.7-1.8-.7 1.8-.7.7-1.7Z" fill="#fbbf24" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 data-i18n="brandName">清页</h1>
+          <p data-i18n="brandSub">广告与干扰过滤</p>
+        </div>
+      </div>
+      <button id="masterToggle" class="power" type="button" role="switch" aria-checked="true" aria-label="总开关" data-i18n-aria-label="masterToggleAria" title="总开关已开启，点击暂停全部过滤" data-i18n-title="masterTitleOn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 3.2v8.2"/>
+          <path d="M7 6.2a7.7 7.7 0 1 0 10 0"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="main">
+      <section class="site-card" aria-label="当前站点" data-i18n-aria-label="siteSectionAria">
+        <div class="site-top">
+          <div class="site-info">
+            <div class="site-label"><span class="dot" id="siteDot"></span><span data-i18n="siteLabel">当前站点</span></div>
+            <div class="site-host-row">
+              <span id="siteHost" class="site-host" data-i18n="siteHostLoading">读取中…</span>
+              <span id="siteBadge" class="badge" hidden></span>
+            </div>
+          </div>
+          <button id="siteToggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="在此站点启用过滤" data-i18n-aria-label="siteToggleAria" title="在此站点启用 / 暂停过滤" data-i18n-title="siteToggleTitle" disabled>
+            <span class="knob"></span>
+          </button>
+        </div>
+        <div class="site-stats">
+          <div class="stat-main"><strong id="hiddenCount">—</strong><span data-i18n="hiddenLabel">本页已隐藏</span></div>
+          <div class="stat-side" id="activeSummary" data-i18n="summaryLoading">正在读取本页…</div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="filterTitle">
+        <div class="panel-head">
+          <h2 id="filterTitle" data-i18n="filterTitle">过滤项目</h2>
+          <span class="panel-note" id="categorySummary"></span>
+        </div>
+        <div class="rows">
+          <div class="row" data-key="feed">
+            <span class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="3.2" width="14.4" height="5.2" rx="1.4"/><rect x="2.8" y="11.4" width="6.4" height="5.2" rx="1.4"/><rect x="11.2" y="11.4" width="6" height="5.2" rx="1.4"/></svg>
+            </span>
+            <div class="row-text"><span class="row-name" data-i18n="catFeedName">信息流与搜索推广</span><span class="row-desc" data-i18n="catFeedDesc">内容流、搜索结果里的推广卡片</span></div>
+            <button class="switch js-toggle" id="toggle-feed" data-key="feed" type="button" role="switch" aria-checked="true" aria-label="信息流与搜索推广" data-i18n-aria-label="catFeedName" disabled><span class="knob"></span></button>
+          </div>
+          <div class="row" data-key="display">
+            <span class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4" width="14.8" height="5.6" rx="1.5"/><path d="M4.8 13.1h10.4M4.8 16h6.6"/></svg>
+            </span>
+            <div class="row-text"><span class="row-name" data-i18n="catDisplayName">页面广告位</span><span class="row-desc" data-i18n="catDisplayDesc">横幅、侧栏与联盟广告占位</span></div>
+            <button class="switch js-toggle" id="toggle-display" data-key="display" type="button" role="switch" aria-checked="true" aria-label="页面广告位" data-i18n-aria-label="catDisplayName" disabled><span class="knob"></span></button>
+          </div>
+          <div class="row" data-key="float">
+            <span class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.2" width="14.4" height="11.6" rx="2.2"/><path d="M2.8 7.4h14.4"/><path d="M11.6 10.2h3.2v3h-3.2z"/></svg>
+            </span>
+            <div class="row-text"><span class="row-name" data-i18n="catFloatName">浮窗与弹窗</span><span class="row-desc" data-i18n="catFloatDesc">悬浮广告、遮挡弹窗与浮层</span></div>
+            <button class="switch js-toggle" id="toggle-float" data-key="float" type="button" role="switch" aria-checked="true" aria-label="浮窗与弹窗" data-i18n-aria-label="catFloatName" disabled><span class="knob"></span></button>
+          </div>
+          <div class="row" data-key="video">
+            <span class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2.2"/><path d="m8.4 8.1 3.9 1.9-3.9 1.9V8.1Z"/></svg>
+            </span>
+            <div class="row-text"><span class="row-name" data-i18n="catVideoName">视频播放页推广</span><span class="row-desc" data-i18n="catVideoDesc">播放页周边推广、活动条与广告浮层</span></div>
+            <button class="switch js-toggle" id="toggle-video" data-key="video" type="button" role="switch" aria-checked="true" aria-label="视频播放页推广" data-i18n-aria-label="catVideoName" disabled><span class="knob"></span></button>
+          </div>
+          <div class="divider"><span data-i18n="advancedLabel">进阶</span></div>
+          <div class="row row--compact" data-key="network">
+            <span class="row-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8 16 5v4.4c0 3.7-2.5 6.4-6 7.8-3.5-1.4-6-4.1-6-7.8V5l6-2.2Z"/><path d="m8 10 1.5 1.5L12.4 8.6"/></svg>
+            </span>
+            <div class="row-text"><span class="row-name" data-i18n="catNetworkName">广告请求拦截</span><span class="row-desc" data-i18n="catNetworkDesc">拦截常见第三方广告请求，可能影响少数页面功能</span></div>
+            <button class="switch js-toggle" id="toggle-network" data-key="network" type="button" role="switch" aria-checked="true" aria-label="广告请求拦截" data-i18n-aria-label="catNetworkName" disabled><span class="knob"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="tools">
+        <button id="pickBtn" class="tool-btn tool-btn--primary" type="button" disabled>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.2"/><path d="M10 2.2v3M10 14.8v3M2.2 10h3M14.8 10h3"/></svg>
+          <span data-i18n="pickBtn">选取页面元素</span>
+        </button>
+        <button id="rulesBtn" class="tool-btn" type="button">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h7M4 10h12M4 14.5h8"/><circle cx="13.5" cy="5.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="14.5" r="1.5" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="rulesBtn">自定义规则</span>
+          <span id="rulesCount" class="count-badge" title="自定义规则条数" data-i18n-title="rulesCountTitle">0</span>
+        </button>
+      </div>
+      <p id="statusNote" class="status-note" role="status" hidden></p>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-row">
+        <span class="privacy">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1.5"/><path d="M5.2 7V5.4a2.8 2.8 0 0 1 5.6 0V7"/></svg>
+          <span data-i18n="footerPrivacy">配置仅保存在本机</span>
+        </span>
+        <span class="footer-right">
+          <span class="lang-switch" id="langSwitch" role="group" aria-label="界面语言" data-i18n-aria-label="langGroupAria">
+            <button type="button" class="lang-btn" data-lang="zh" aria-pressed="true" data-i18n="langZh">中文</button>
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" data-i18n="langEn">EN</button>
+          </span>
+          <span id="appVersion" class="version"></span>
+        </span>
+      </div>
+      <p class="footer-notice" data-i18n="footerNotice">免费开源 · 禁止倒卖或付费出售</p>
+    </footer>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <div>
+          <h2 id="modalTitle" data-i18n="modalTitle">自定义隐藏规则</h2>
+          <p data-i18n="modalSub">只隐藏页面元素，一行一条。</p>
+        </div>
+        <button id="modalClose" class="icon-btn" type="button" aria-label="关闭" data-i18n-aria-label="modalCloseAria">×</button>
+      </header>
+      <div class="modal-body">
+        <p class="hint" data-i18n-html="rulesHint">支持 <code>选择器</code>、<code>域名##选择器</code>、<code>域名#@#选择器</code> 和 <code>~域名</code> 排除；暂不支持脚本与网络规则。</p>
+        <textarea id="rulesInput" class="rules-input" spellcheck="false" autocomplete="off" aria-label="自定义隐藏规则" data-i18n-aria-label="rulesInputAria" placeholder="##.ad-banner&#10;example.com##.sponsor-card"></textarea>
+        <div id="rulesFeedback" class="feedback" aria-live="polite"></div>
+      </div>
+      <footer class="modal-foot">
+        <button id="resetBtn" class="text-btn" type="button" data-i18n="resetBtn">恢复默认</button>
+        <div class="modal-actions">
+          <button id="modalCancel" class="btn btn--ghost" type="button" data-i18n="modalCancel">取消</button>
+          <button id="saveRules" class="btn btn--primary" type="button" data-i18n="saveRules">保存并生效</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="../core/domains.js"></script>
+  <script src="../core/i18n.js"></script>
+  <script src="../core/adfilters.js"></script>
+  <script src="../core/builtin-rules.js"></script>
+  <script src="../core/config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

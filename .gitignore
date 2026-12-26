@@ -1,0 +1,14 @@
+# Local build output (rebuilt with `node tools/build.mjs`)
+dist/
+
+# Test logs and screenshots
+tests/artifacts/
+
+# Local research notes / screenshots (not part of the public repo)
+调研/
+
+# Node / OS noise
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

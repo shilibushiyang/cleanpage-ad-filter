@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "CleanPage · Ad & Clutter Filter",
+    "description": "Extension name"
+  },
+  "extShortName": {
+    "message": "CleanPage",
+    "description": "Short extension name"
+  },
+  "extDescription": {
+    "message": "Hides promo cards, banners, pop-ups and video-page ads, and blocks common third-party ad requests. Settings stay on this device.",
+    "description": "Extension description, without naming any specific website"
+  },
+  "actionTitle": {
+    "message": "CleanPage · Ad & Clutter Filter",
+    "description": "Toolbar button tooltip"
+  }
+}
