@@ -35,6 +35,7 @@
     rulesBtn: $('rulesBtn'),
     pickBtn: $('pickBtn'),
     statusNote: $('statusNote'),
+    versionSep: $('versionSep'),
     appVersion: $('appVersion'),
     modal: $('modal'),
     modalClose: $('modalClose'),
@@ -656,6 +657,7 @@
     } catch (err) {
       el.appVersion.textContent = '';
     }
+    if (el.versionSep) el.versionSep.hidden = !el.appVersion.textContent;
     try {
       config = await QP.loadConfig();
     } catch (err) {

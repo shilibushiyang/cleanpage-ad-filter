@@ -1,4 +1,4 @@
-# 发布清单 / Release Checklist（v0.3.0）
+# 发布清单 / Release Checklist（v0.3.1）
 
 本清单用于把「清页 · 广告与干扰过滤」发布到公开 GitHub 仓库与 Microsoft Edge 加载项商店。所有公开文案、截图与包内文件必须遵守：**不出现任何真实网站名称或商标**，只写通用站点类别。
 
@@ -22,13 +22,13 @@ node tests/e2e-cdp.mjs
 
 # 4) 检查 dist 只保留当前版本
 Get-ChildItem dist
-# 期望：cleanpage-ad-filter-edge-v0.3.0\（目录）
-#       cleanpage-ad-filter-edge-v0.3.0.zip
-#       cleanpage-ad-filter-store-v0.3.0.zip
+# 期望：cleanpage-ad-filter-edge-v0.3.1\（目录）
+#       cleanpage-ad-filter-edge-v0.3.1.zip
+#       cleanpage-ad-filter-store-v0.3.1.zip
 
 # 5) 校验包结构：商店包根目录必须有 manifest.json
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$store = [IO.Compression.ZipFile]::OpenRead("E:\AI\豆包工作\清页插件\dist\cleanpage-ad-filter-store-v0.3.0.zip")
+$store = [IO.Compression.ZipFile]::OpenRead("E:\AI\豆包工作\清页插件\dist\cleanpage-ad-filter-store-v0.3.1.zip")
 $store.Entries | Select-Object -ExpandProperty FullName
 $store.Dispose()
 
@@ -40,9 +40,9 @@ Get-FileHash dist\*.zip -Algorithm SHA256 | Format-Table Hash, Path -AutoSize
 
 - [ ] 单元测试 25 项全部通过。
 - [ ] E2E 124 项全部通过，`tests/artifacts/e2e-summary.json` 中 `failed` 为 0。
-- [ ] `extension/manifest.json` 版本为 `0.3.0`，`default_locale` 为 `zh_CN`，含 `_locales/zh_CN` 与 `_locales/en`。
+- [ ] `extension/manifest.json` 版本为 `0.3.1`，`default_locale` 为 `zh_CN`，含 `_locales/zh_CN` 与 `_locales/en`。
 - [ ] 商店包内含 `manifest.json`、`_locales/`、`rules/network-rules.json`、`core/i18n.js`、`LICENSE`、`NOTICE.txt`，不含 `tests/`、`store-assets/`、`tools/`、`docs/`、`*.map`、测试证书或临时文件。
-- [ ] 手动加载 `dist/cleanpage-ad-filter-edge-v0.3.0/` 到 Edge：中文环境默认中文；底部切 `EN` 后全部文案、规则校验错误与页面拾取器为英文；切回中文正常。
+- [ ] 手动加载 `dist/cleanpage-ad-filter-edge-v0.3.1/` 到 Edge：中文环境默认中文；底部切 `EN` 后全部文案、规则校验错误与页面拾取器为英文；切回中文正常。
 - [ ] 旧版 v0.2.2 的配置（`qp_config_v1`）升级后保留开关、暂停站点与自定义规则，并自动补 `language: "auto"`。
 - [ ] 本次发布没有改动任何只读对照项目或本仓库之外的文件。
 
@@ -50,14 +50,14 @@ Get-FileHash dist\*.zip -Algorithm SHA256 | Format-Table Hash, Path -AutoSize
 
 ## 2. 公开仓库文件检查
 
-- [ ] `README.md`：含中文与 English 两部分、版本 0.3.0、安装方式、权限与隐私摘要、许可与防倒卖说明、测试命令。
+- [ ] `README.md` + `README_EN.md`：顶部语言切换（`简体中文 | English` / `简体中文 | English`）、版本 0.3.1、安装方式、权限与隐私摘要、许可与防倒卖说明、测试命令。
 - [ ] `LICENSE`：PolyForm Noncommercial License 1.0.0 原文，© 2026 shilibushiyang。
 - [ ] `NOTICE.txt`：中英双语版权/许可声明、官方来源、禁止转售与举报说明；`extension/NOTICE.txt` 与根文件逐字节一致。
 - [ ] `extension/LICENSE` 与根 `LICENSE` 逐字节一致。
-- [ ] `docs/privacy-policy.md`：版本 0.3.0，含中文全文与 English Summary，声明语言偏好也仅存本机。
+- [ ] `docs/privacy-policy.md`：版本 0.3.1，含中文全文与 English Summary，声明语言偏好也仅存本机。
 - [ ] `docs/architecture.md`：含 `i18n.js` 模块、双语流程与可靠性保护说明。
 - [ ] `docs/release-checklist.md`：本文件。
-- [ ] `CHANGELOG.md`：含 0.3.0 更新记录。
+- [ ] `CHANGELOG.md`：含 0.3.1 更新记录。
 - [ ] `.github/workflows/unit-tests.yml`：公开仓库后 push / PR 自动跑单元测试。
 - [ ] `.gitignore` 已忽略 `dist/`、`tests/artifacts/`、`node_modules/` 等本机产物。
 - [ ] 全仓公开文案扫描无真实网站名或商标（由单元测试「公开文案」用例把关；商店素材另见第 4 节）。
@@ -72,7 +72,7 @@ Get-FileHash dist\*.zip -Algorithm SHA256 | Format-Table Hash, Path -AutoSize
 cd "E:\AI\豆包工作\清页插件"
 git init -b main
 git add .
-git commit -m "release: CleanPage v0.3.0 (bilingual UI, reliability fixes, anti-resale notice)"
+git commit -m "release: CleanPage v0.3.1 (bilingual UI, reliability fixes, anti-resale notice)"
 git remote add origin https://github.com/shilibushiyang/cleanpage-ad-filter.git
 git push -u origin main
 ```
@@ -82,12 +82,12 @@ git push -u origin main
   `CleanPage · Ad & Clutter Filter — a general-purpose ad & clutter hiding extension for Edge / Chromium, with a bilingual (Chinese/English) UI. Free & open source; not for resale.`
 - [ ] 仓库 Topics：`edge-extension`、`chromium-extension`、`adblock`、`privacy`、`bilingual`、`manifest-v3`。
 - [ ] 确认 GitHub 自动识别根目录 `LICENSE` 为 PolyForm Noncommercial License 1.0.0（若未被识别，在仓库 About 中手动标注并保留 `NOTICE.txt`）。
-- [ ] 创建标签与 Release：标签 `v0.3.0`，标题 `CleanPage v0.3.0`。
+- [ ] 创建标签与 Release：标签 `v0.3.1`，标题 `CleanPage v0.3.1`。
 - [ ] Release 附件上传：
-  - `dist/cleanpage-ad-filter-edge-v0.3.0.zip`（手动安装包）
-  - `dist/cleanpage-ad-filter-store-v0.3.0.zip`（商店提交包）
+  - `dist/cleanpage-ad-filter-edge-v0.3.1.zip`（手动安装包）
+  - `dist/cleanpage-ad-filter-store-v0.3.1.zip`（商店提交包）
   - 可选：`SHA256SUMS.txt`（把第 1 节得到的两个 SHA256 写入）
-- [ ] Release 正文贴 `CHANGELOG.md` 的 0.3.0 段落，并写明：免费开源、官方唯一来源、禁止倒卖/付费出售、遇到付费转售请退款举报。
+- [ ] Release 正文贴 `CHANGELOG.md` 的 0.3.1 段落，并写明：免费开源、官方唯一来源、禁止倒卖/付费出售、遇到付费转售请退款举报。
 - [ ] 仓库 Settings → Pages（如启用）仅展示项目介绍/隐私说明，不上传任何含测试夹具的页面。
 - [ ] 检查仓库内没有 `dist/` 旧版本、临时日志、个人路径截图或测试证书私钥以外的隐私内容（自签名测试证书仅用于本地 E2E，可公开）。
 
@@ -97,21 +97,21 @@ git push -u origin main
 
 在 Microsoft Partner Center（Edge 加载项）中：
 
-- [ ] 新建或更新加载项，上传 `dist/cleanpage-ad-filter-store-v0.3.0.zip`。
-- [ ] 版本号确认为 `0.3.0`。
+- [ ] 新建或更新加载项，上传 `dist/cleanpage-ad-filter-store-v0.3.1.zip`。
+- [ ] 版本号确认为 `0.3.1`。
 - [ ] 商店文案取自 `store-assets/store-listing.md`：名称、简短描述、详细描述（中英）、权限说明、隐私说明、更新记录。
 - [ ] 分类：Productivity / 工具与效率（按商店可选项选择最接近者）。
 - [ ] 隐私政策 URL：使用公开可访问的地址（GitHub 仓库中的 `docs/privacy-policy.md` 页面，或 GitHub Pages 地址）；确认打开无需登录。
 - [ ] 支持与反馈 URL：GitHub Issues 地址（`https://github.com/shilibushiyang/cleanpage-ad-filter/issues`）。
 - [ ] 主页 URL：`https://github.com/shilibushiyang/cleanpage-ad-filter`。
-- [ ] 商店素材（全部在 `store-assets/`，已按 0.3.0 重新生成）：
+- [ ] 商店素材（全部在 `store-assets/`，已按 0.3.1 重新生成）：
   - [ ] `logo-300.png`（300×300）
   - [ ] `promo-440x280.png`（440×280）
   - [ ] `marquee-1400x560.png`（1400×560）
   - [ ] `screenshot-01-overview.png` ~ `screenshot-04-privacy.png`（1280×800，4 张）
-- [ ] 人工检查所有商店图：不得出现真实网站名、真实页面、真实商标；界面示意统一使用占位主机名 `www.xxx.com`（不代表任何具体网站）；截图为当前 0.3.0 底栏（含语言切换与“免费开源 · 禁止倒卖或付费出售”）。
+- [ ] 人工检查所有商店图：不得出现真实网站名、真实页面、真实商标；界面示意统一使用占位主机名 `www.xxx.com`（不代表任何具体网站）；截图为当前 0.3.1 底栏（含语言切换与居中的“免费开源 · 禁止倒卖或付费出售 · v0.3.1”）。
 - [ ] 审核备注（Review notes）可填写：扩展完全离线、无远程代码、无数据收集；仅申请 `storage` + `activeTab` + `scripting` + `declarativeNetRequest`；不申请 `host_permissions`；UI 支持中英双语并默认跟随浏览器语言；发布包内含 `LICENSE` 与 `NOTICE.txt`；测试统计 25 单元 + 124 E2E。
-- [ ] 提交前确认旧版本（0.2.2）的在线商店文案、截图与隐私说明已同步更新到 0.3.0，避免商店页仍展示旧版。
+- [ ] 提交前确认旧版本（0.2.2）的在线商店文案、截图与隐私说明已同步更新到 0.3.1，避免商店页仍展示旧版。
 - [ ] 提交后记录：提交日期、审核状态、商店详情页 URL、CRX/Product ID，并回填到 README、`NOTICE.txt`、商店文案与发布记录。
 
 ---

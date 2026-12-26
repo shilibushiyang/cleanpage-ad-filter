@@ -568,9 +568,25 @@ button {
   outline-offset: 1px;
 }
 
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  text-align: center;
+}
+
 .footer-notice {
   margin: 0;
   text-align: center;
+  color: #8a9a94;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.footer-sep,
+.version {
   color: #8a9a94;
   font-size: 10px;
   line-height: 1.35;

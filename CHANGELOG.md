@@ -1,6 +1,14 @@
 # 更新记录 / Changelog
 
-本项目遵循语义化版本；当前版本 **0.3.0**。
+本项目遵循语义化版本；当前版本 **0.3.1**。
+
+## 0.3.1 — 2026-12-26
+
+### 调整
+- 弹窗底部提示语后固定显示版本号，居中显示为“免费开源 · 禁止倒卖或付费出售 · v0.3.1 / Free & open source · Not for resale · v0.3.1”；语言切换按钮保留在上一行右侧，不再与版本号挤在一起。
+
+### 测试
+- 单元测试 25 项、离线无头 Edge E2E 124 项；E2E 增加底栏版本号拼接检查。
 
 ## 0.3.0 — 2026-12-26
 
@@ -48,8 +56,9 @@
 
 ---
 
-## English (0.3.0 summary)
+## English (0.3.1 summary)
 
+- **Popup footer version**: the version number now follows the resale notice in the centered footer line, e.g. “Free & open source · Not for resale · v0.3.1”; the language switch stays on the row above.
 - **Bilingual UI**: shared pure-JS `core/i18n.js`; follows the browser language by default (`auto`), with a persistent `中文 / EN` switch in the popup footer. Popup copy, rule validation errors, picker hints and toasts all switch together.
 - **Anti-misuse**: `LICENSE` and `NOTICE.txt` are bundled in the extension package; the popup footer always shows “Free & open source · Not for resale”; README, privacy policy and store listing include English copy and official-source notes.
 - **Bug fixes & reliability**: serialized popup config writes; stale stats cleared with reconnect on failure; duplicate content-script injection guard; stale badge cleared on navigation; picked-rule 12,000-character limit handled with a clear message; IPv6 sites no longer break the whole DNR session-rule batch; shared-hosting subdomains paused independently; observer ignores the extension's own UI; robust init fallback.

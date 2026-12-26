@@ -510,7 +510,7 @@ test('config: countCustomRuleLines 与 chrome.storage 模拟读写', async () =>
 test('manifest: MV3、权限、内容脚本、DNR、图标与文件引用', () => {
   const manifest = JSON.parse(readExt('manifest.json'));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '0.3.0');
+  assert.equal(manifest.version, '0.3.1');
   assert.equal(manifest.default_locale, 'zh_CN');
   assert.equal(manifest.name, '__MSG_extName__');
   assert.equal(manifest.description, '__MSG_extDescription__');
@@ -667,7 +667,7 @@ test('公开文案：隐私说明与商店文案包含中性免责措辞', () =>
   assert.ok(/English|English version|Privacy/i.test(privacy), '隐私说明应包含英文部分');
   const listing = readRoot('store-assets/store-listing.md');
   assert.ok(/与任何网站.*无关|不隶属于|无关联/.test(listing), '商店文案应有与网站无关的声明');
-  assert.ok(listing.includes('0.3.0'), '商店文案应更新到当前版本');
+  assert.ok(listing.includes('0.3.1'), '商店文案应更新到当前版本');
   const notice = readRoot('NOTICE.txt');
   assert.ok(notice.includes('PolyForm Noncommercial License 1.0.0'));
   assert.ok(/禁止倒卖|Resale/i.test(notice));

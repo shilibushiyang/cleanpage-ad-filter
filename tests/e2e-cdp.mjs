@@ -235,7 +235,7 @@ async function main() {
               };
             } catch (err) { return { error: String(err) }; }
           })()`);
-          if (info && info.isPopup && info.version === '0.3.0' && info.hasTabs) {
+          if (info && info.isPopup && info.version === '0.3.1' && info.hasTabs) {
             extId = id;
             popup = cand;
             popupTarget = candidateTarget;
@@ -502,8 +502,8 @@ async function main() {
     check('弹窗当前站点：主机名、通用规则徽标、站点开关、版本号、配置仅保存在本机',
       initPopup.host === 'www.example.com' && initPopup.badge === '通用规则' && initPopup.badgeClass.includes('badge--generic') &&
         initPopup.siteChecked === 'true' && initPopup.siteDisabled === false && initPopup.master === 'true' &&
-        initPopup.version === 'v0.3.0' && initPopup.allText.includes('配置仅保存在本机') &&
-        initPopup.allText.includes('免费开源 · 禁止倒卖或付费出售'),
+        initPopup.version === 'v0.3.1' && initPopup.allText.includes('配置仅保存在本机') &&
+        initPopup.allText.includes('免费开源 · 禁止倒卖或付费出售 · v0.3.1'),
       { host: initPopup.host, badge: initPopup.badge, version: initPopup.version });
     check('弹窗初始统计：本页已隐藏 7、生效规则为正数、角标同步为 7、选取元素按钮可用',
       initPopup.hidden === '7' && /生效规则 \d+ 条 · 请求拦截开/.test(initPopup.summary) && initPopup.catSummary === '全部开启' &&
@@ -1018,7 +1018,7 @@ async function main() {
     check('切换 English：配置写入 language=en，弹窗静态/动态文案与摘要全部切到英文',
       !!enCfg && enState.host === 'www.example.com' && enState.hidden === '7' &&
         enState.badge === 'General rules' && /^\d+ active rules · Request blocking on$/.test(enState.summary) &&
-        enState.catSummary === 'All on' && enState.version === 'v0.3.0' &&
+        enState.catSummary === 'All on' && enState.version === 'v0.3.1' &&
         enMeta.htmlLang === 'en' && enMeta.title === 'CleanPage · Ad & Clutter Filter' &&
         enMeta.active.length === 1 && enMeta.active[0] === 'en' &&
         enMeta.siteLabel === 'Current site' && enMeta.hiddenLabel === 'Hidden on this page' &&

@@ -1,6 +1,6 @@
 # 清页 · 广告与干扰过滤 —— 商店上架文案
 
-**版本：** 0.3.0  
+**版本：** 0.3.1  
 **更新日期：** 2026-12-26  
 **适用商店：** Microsoft Edge 加载项（Microsoft Edge Add-ons）
 
@@ -36,7 +36,7 @@
 - 自定义隐藏规则：一行一条，支持选择器、域名限定、例外与注释；保存前逐行校验，出错时禁用保存并给出原因。
 - 工具栏角标：显示当前页面已隐藏的数量（最多 99+）；跳转到新页面或不可注入脚本的页面时自动清空旧角标。
 - 中英双语界面：默认跟随浏览器界面语言，也可在弹窗底部用 `中文 / EN` 随时切换；弹窗文案、规则校验错误与页面拾取器提示会同步切换并保存到本机。
-- 免费开源提示：弹窗底部固定显示“免费开源 · 禁止倒卖或付费出售”，帮助用户识别未经授权的付费转售。
+- 免费开源提示：弹窗底部固定显示“免费开源 · 禁止倒卖或付费出售 · v0.3.1”，帮助用户识别未经授权的付费转售并确认当前版本。
 
 **适合的页面类型**
 
@@ -72,7 +72,7 @@ CleanPage is a general-purpose page cleaner for Microsoft Edge. It does one thin
 - Custom hiding rules: one per line, with selector, domain restriction, exceptions and comments; validated line by line before saving.
 - Toolbar badge showing how many items were hidden on the current page (up to 99+); stale badges are cleared when navigating to a new or unsupported page.
 - Bilingual interface (Simplified Chinese & English): follows the browser language by default and can be switched anytime with the `中文 / EN` control in the popup footer. Popup copy, rule validation errors and the page picker follow the selected language and the preference is saved locally.
-- Clear open-source notice in the popup footer (“Free & open source · Not for resale”) to help users spot unauthorized paid resale.
+- Clear open-source notice in the popup footer (“Free & open source · Not for resale · v0.3.1”) to help users spot unauthorized paid resale and confirm the current version.
 
 **Privacy & permissions**
 
@@ -108,7 +108,7 @@ CleanPage is a general-purpose page cleaner for Microsoft Edge. It does one thin
 
 ## 5. 商店素材清单
 
-所有素材均为原创设计，不含真实网站页面、真实网站名称或商标；界面截图使用占位示例主机名 `www.xxx.com`（不代表任何具体网站），仅用于演示功能。`store-assets/` 下的 `logo-300.png`、`promo-440x280.png`、`marquee-1400x560.png` 与 4 张 `screenshot-*.png` 均已同步为 0.3.0 版本；宣传图中的界面示意以中文版为准，英文版实机界面可通过弹窗底部 `EN` 按钮查看。
+所有素材均为原创设计，不含真实网站页面、真实网站名称或商标；界面截图使用占位示例主机名 `www.xxx.com`（不代表任何具体网站），仅用于演示功能。`store-assets/` 下的 `logo-300.png`、`promo-440x280.png`、`marquee-1400x560.png` 与 4 张 `screenshot-*.png` 均已同步为 0.3.1 版本；宣传图中的界面示意以中文版为准，英文版实机界面可通过弹窗底部 `EN` 按钮查看。
 
 | 文件 | 尺寸 | 用途 |
 | --- | --- | --- |
@@ -134,6 +134,10 @@ CleanPage is a general-purpose page cleaner for Microsoft Edge. It does one thin
 - This is an independent project and is not affiliated with, endorsed by, or connected to any website or service.
 
 ## 7. 更新记录
+
+### 0.3.1 — 2026-12-26
+
+- 弹窗底栏提示语后固定显示版本号，如“免费开源 · 禁止倒卖或付费出售 · v0.3.1”；语言切换按钮保留在上一行，不再与版本号挤在一起。
 
 ### 0.3.0 — 2026-12-26
 

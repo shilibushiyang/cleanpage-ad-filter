@@ -8,7 +8,7 @@ It does one thing: hides promo cards, ad slots, floating overlays and video-page
 
 > Settings stay on this device. CleanPage is an independent project and is not affiliated with, endorsed by, or connected to any website or service. Generic categories are used throughout the public docs; no real site names or trademarks are listed. `www.xxx.com` is a neutral placeholder and does not refer to any real website.
 
-**Version 0.3.0** · [Changelog](CHANGELOG.md) · [Privacy Policy](docs/privacy-policy.md) · [Release Checklist](docs/release-checklist.md)
+**Version 0.3.1** · [Changelog](CHANGELOG.md) · [Privacy Policy](docs/privacy-policy.md) · [Release Checklist](docs/release-checklist.md)
 
 ---
 
@@ -27,6 +27,7 @@ It does one thing: hides promo cards, ad slots, floating overlays and video-page
 - **Custom hiding rules**: supports selectors, domain restrictions, exceptions and comments. Rules are validated line by line before saving with clear error messages.
 - **Per-page stats**: the popup shows the number of items hidden on the current page and the active rule count, mirrored on the toolbar badge (up to `99+`); stale badges are cleared when navigating to a new page or a page where scripts cannot be injected.
 - **Bilingual interface**: follows the browser language by default (Chinese browsers show Chinese, English browsers show English), and can be switched anytime with the `中文 / EN` control in the popup footer. Page picker hints and rule validation errors follow the selected language too.
+- **Popup footer version**: the centered footer line shows the resale notice followed by the version, e.g. “Free & open source · Not for resale · v0.3.1”.
 
 ### Supported page types
 
@@ -43,10 +44,10 @@ Two rule sets are bundled:
 
 1. Open `edge://extensions/` in Microsoft Edge (or the extension page in another Chromium browser).
 2. Turn on Developer mode.
-3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.0/`.
+3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.1/`.
 4. Open any web page and click the CleanPage toolbar icon to see the current site status.
 
-You can also unzip `dist/cleanpage-ad-filter-edge-v0.3.0.zip` and load the unzipped folder. For store upload use `dist/cleanpage-ad-filter-store-v0.3.0.zip` (its root contains `manifest.json`, plus `LICENSE` and `NOTICE.txt`).
+You can also unzip `dist/cleanpage-ad-filter-edge-v0.3.1.zip` and load the unzipped folder. For store upload use `dist/cleanpage-ad-filter-store-v0.3.1.zip` (its root contains `manifest.json`, plus `LICENSE` and `NOTICE.txt`).
 
 > Note: the extension does not request `host_permissions`. Element hiding is handled by the content script declared in the manifest. Reading the current host name, sending stats and re-injecting the content script from the popup rely on `activeTab` + `scripting` (granted when the user clicks the extension icon). If a page that was already open has not picked up the extension after installation, refresh the page or click the extension icon once.
 

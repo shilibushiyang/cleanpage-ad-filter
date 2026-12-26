@@ -10,7 +10,7 @@
 
 > 配置仅保存在本机。本扩展是独立项目，与任何网站或服务无关，不隶属于任何网站或服务，也未获得任何网站的授权、认可或赞助。文中所称“站点”“平台”均为通用类别，不指向特定网站；描述与配图中的 `www.xxx.com` 均为占位示例，不代表任何具体网站。
 
-**版本：0.3.0** · [更新记录](CHANGELOG.md) · [隐私说明](docs/privacy-policy.md) · [发布清单](docs/release-checklist.md)
+**版本：0.3.1** · [更新记录](CHANGELOG.md) · [隐私说明](docs/privacy-policy.md) · [发布清单](docs/release-checklist.md)
 
 ---
 
@@ -45,10 +45,10 @@
 
 1. 打开 Microsoft Edge，进入 `edge://extensions/`（其他 Chromium 浏览器进入对应扩展管理页）。
 2. 打开“开发人员模式”。
-3. 点击“加载解压缩的扩展”，选择本仓库的 `dist/cleanpage-ad-filter-edge-v0.3.0/` 文件夹。
+3. 点击“加载解压缩的扩展”，选择本仓库的 `dist/cleanpage-ad-filter-edge-v0.3.1/` 文件夹。
 4. 打开任意网页，点击工具栏的“清页”图标即可看到当前站点状态。
 
-也可以直接解压 `dist/cleanpage-ad-filter-edge-v0.3.0.zip` 后加载解压出的文件夹；商店上传请使用 `dist/cleanpage-ad-filter-store-v0.3.0.zip`（根目录即 `manifest.json`，包内附 `LICENSE` 与 `NOTICE.txt`）。
+也可以直接解压 `dist/cleanpage-ad-filter-edge-v0.3.1.zip` 后加载解压出的文件夹；商店上传请使用 `dist/cleanpage-ad-filter-store-v0.3.1.zip`（根目录即 `manifest.json`，包内附 `LICENSE` 与 `NOTICE.txt`）。
 
 > 说明：扩展不申请 `host_permissions`。页面内的隐藏由清单里声明的内容脚本完成；弹窗读取当前标签页主机名、发送统计与在必要时补注入内容脚本，依赖 `activeTab` + `scripting`（用户点击扩展图标即授权）。因此第一次安装后若某个已打开的标签页没有生效，请刷新该页面，或重新点击一次扩展图标。
 
@@ -64,7 +64,7 @@
 2. **当前站点**卡片：主机名、规则类型徽标（通用规则 / 专属规则 / 已在此站点暂停）、站点开关、本页已隐藏数量与生效规则摘要。
 3. **过滤项目**：四个外观分类 + 分隔线下的“广告请求拦截”。
 4. **选取页面元素** 与 **自定义规则**（规则条数徽标）。
-5. 底部：`配置仅保存在本机`、语言切换（`中文 / EN`）、版本号，以及 `免费开源 · 禁止倒卖或付费出售` 提示。
+5. 底部：上一行左侧 `配置仅保存在本机`、右侧语言切换（`中文 / EN`）；下一行居中 `免费开源 · 禁止倒卖或付费出售 · v0.3.1`。
 
 ### 自定义规则语法
 

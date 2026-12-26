@@ -134,9 +134,9 @@ function miniPopupHtml(scale = 1) {
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:${C.muted};font-size:10px">
       <span style="display:inline-flex;align-items:center;gap:4px;transform:scale(.9);transform-origin:left center">${ICONS.lock}配置仅保存在本机</span>
-      <span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;border:1px solid ${C.line};border-radius:99px;overflow:hidden"><span style="padding:2px 6px;background:${C.mintSoft};color:${C.teal};font-weight:700">中文</span><span style="padding:2px 6px;background:#fff">EN</span></span><span>v0.3.0</span></span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;border:1px solid ${C.line};border-radius:99px;overflow:hidden"><span style="padding:2px 6px;background:${C.mintSoft};color:${C.teal};font-weight:700">中文</span><span style="padding:2px 6px;background:#fff">EN</span></span></span>
     </div>
-    <div style="margin-top:7px;padding-top:7px;border-top:1px solid ${C.line};text-align:center;color:${C.teal};font-size:9.5px;font-weight:700;letter-spacing:.2px">免费开源 · 禁止倒卖或付费出售</div>
+    <div style="margin-top:7px;padding-top:7px;border-top:1px solid ${C.line};text-align:center;color:${C.teal};font-size:9.5px;font-weight:700;letter-spacing:.2px">免费开源 · 禁止倒卖或付费出售 · v0.3.1</div>
   </div></div>`;
 }
 
@@ -206,7 +206,7 @@ function shotOverview() {
         <div class="feat"><i>${ICONS.check}</i>中英双语，随时切换</div>
         <div class="feat"><i>${ICONS.check}</i>无账号 · 无统计 · 无上传</div>
       </div>
-      <div class="footnote">${ICONS.lock}配置仅保存在本机 · 免费开源 · v0.3.0</div>
+      <div class="footnote">${ICONS.lock}配置仅保存在本机 · 免费开源 · v0.3.1</div>
     </div>
     <div class="stage">
       <div class="blob"></div>
