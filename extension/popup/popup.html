@@ -24,12 +24,18 @@
           <p data-i18n="brandSub">广告与干扰过滤</p>
         </div>
       </div>
-      <button id="masterToggle" class="power" type="button" role="switch" aria-checked="true" aria-label="总开关" data-i18n-aria-label="masterToggleAria" title="总开关已开启，点击暂停全部过滤" data-i18n-title="masterTitleOn">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 3.2v8.2"/>
-          <path d="M7 6.2a7.7 7.7 0 1 0 10 0"/>
-        </svg>
-      </button>
+      <div class="header-actions">
+        <button id="sitesBtn" class="header-btn" type="button" aria-label="已暂停的站点" data-i18n-aria-label="sitesBtnTitle" title="已暂停的站点" data-i18n-title="sitesBtnTitle">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5Z"/></svg>
+          <span id="pausedCount" class="header-count" hidden>0</span>
+        </button>
+        <button id="masterToggle" class="power" type="button" role="switch" aria-checked="true" aria-label="总开关" data-i18n-aria-label="masterToggleAria" title="总开关已开启，点击暂停全部过滤" data-i18n-title="masterTitleOn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3.2v8.2"/>
+            <path d="M7 6.2a7.7 7.7 0 1 0 10 0"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
     <main class="main">
@@ -145,6 +151,10 @@
       <div class="modal-body">
         <p class="hint" data-i18n-html="rulesHint">支持 <code>选择器</code>、<code>域名##选择器</code>、<code>域名#@#选择器</code> 和 <code>~域名</code> 排除；暂不支持脚本与网络规则。</p>
         <textarea id="rulesInput" class="rules-input" spellcheck="false" autocomplete="off" aria-label="自定义隐藏规则" data-i18n-aria-label="rulesInputAria" placeholder="##.ad-banner&#10;example.com##.sponsor-card"></textarea>
+        <div class="rules-meta">
+          <button id="insertDomainBtn" class="link-chip" type="button" title="插入当前站点域名前缀" data-i18n-title="insertDomainTitle" data-i18n="insertDomainBtn">插入当前域名前缀</button>
+          <span id="rulesCharCount" class="char-count">0 / 12000</span>
+        </div>
         <div id="rulesFeedback" class="feedback" aria-live="polite"></div>
       </div>
       <footer class="modal-foot">
@@ -152,6 +162,29 @@
         <div class="modal-actions">
           <button id="modalCancel" class="btn btn--ghost" type="button" data-i18n="modalCancel">取消</button>
           <button id="saveRules" class="btn btn--primary" type="button" data-i18n="saveRules">保存并生效</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <div id="sitesModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-sites="1"></div>
+    <section class="sites-card" role="dialog" aria-modal="true" aria-labelledby="sitesModalTitle">
+      <header class="modal-head">
+        <div>
+          <h2 id="sitesModalTitle" data-i18n="sitesModalTitle">已暂停的站点</h2>
+          <p data-i18n="sitesModalDesc">以下站点已暂停过滤，点击「恢复」重新开启过滤。</p>
+        </div>
+        <button id="sitesModalClose" class="icon-btn" type="button" aria-label="关闭" data-i18n-aria-label="modalCloseAria">×</button>
+      </header>
+      <div class="modal-body">
+        <ul id="pausedList" class="paused-list"></ul>
+        <p id="pausedEmpty" class="paused-empty" data-i18n="sitesEmpty">当前没有已暂停的站点</p>
+      </div>
+      <footer class="modal-foot">
+        <button id="resumeAllBtn" class="btn btn--ghost" type="button" data-i18n="resumeAllBtn">全部恢复</button>
+        <div class="modal-actions">
+          <button id="sitesDoneBtn" class="btn btn--primary" type="button" data-i18n="closeBtn">完成</button>
         </div>
       </footer>
     </section>

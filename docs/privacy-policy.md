@@ -1,7 +1,7 @@
 # 清页 · 广告与干扰过滤 —— 隐私说明
 
-**生效日期：** 2026-12-26  
-**适用版本：** 0.3.1  
+**生效日期：** 2026-12-29  
+**适用版本：** 0.3.2  
 **扩展名称：** 清页 · 广告与干扰过滤（CleanPage · Ad & Clutter Filter）
 
 本说明用来说明“清页”扩展如何处理你的信息。简要结论：**本扩展不收集、不存储、不传输任何个人数据，所有配置仅保存在本机。**
@@ -84,7 +84,7 @@
 
 ## 8. 政策更新
 
-如果未来版本调整数据处理方式，我们会更新本说明并修订生效日期；若涉及收集或传输数据等重大变化，会在扩展更新说明中明确提示。当前版本（0.3.1）不收集、不传输任何数据。
+如果未来版本调整数据处理方式，我们会更新本说明并修订生效日期；若涉及收集或传输数据等重大变化，会在扩展更新说明中明确提示。当前版本（0.3.2）不收集、不传输任何数据。
 
 ## 9. 联系方式
 
@@ -95,7 +95,7 @@
 ## English Summary
 
 **CleanPage · Ad & Clutter Filter — Privacy Policy**  
-**Effective:** 2026-12-26 · **Applies to:** version 0.3.1
+**Effective:** 2026-12-29 · **Applies to:** version 0.3.2
 
 **Short version: CleanPage does not collect, store remotely, or transmit any personal data. All settings stay on this device.**
 

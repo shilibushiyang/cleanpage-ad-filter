@@ -8,7 +8,7 @@ It does one thing: hides promo cards, ad slots, floating overlays and video-page
 
 > Settings stay on this device. CleanPage is an independent project and is not affiliated with, endorsed by, or connected to any website or service. Generic categories are used throughout the public docs; no real site names or trademarks are listed. `www.xxx.com` is a neutral placeholder and does not refer to any real website.
 
-**Version 0.3.1** · [Changelog](CHANGELOG.md) · [Privacy Policy](docs/privacy-policy.md) · [Release Checklist](docs/release-checklist.md)
+**Version 0.3.2** · [Changelog](CHANGELOG.md) · [Privacy Policy](docs/privacy-policy.md) · [Release Checklist](docs/release-checklist.md)
 
 ---
 
@@ -21,13 +21,15 @@ It does one thing: hides promo cards, ad slots, floating overlays and video-page
   - Video-page promos: promos around the player, activity strips and in-player ad overlays.
   - Ad request blocking (advanced): blocks common third-party ad requests with the browser's native `declarativeNetRequest` static rules (including common overseas and Chinese ad networks); never blocks the page's own main-frame navigation.
 - **Master switch**: pauses all filtering and disables the network ruleset at once; turn it back on to restore everything.
-- **Per-site control**: pause or resume filtering per base domain with subdomain inheritance; shared-hosting subdomains are isolated so pausing one page does not pause the whole platform. While paused, no styles are injected, no elements are hidden, and network requests are not blocked by the extension.
+- **Per-site control**: pause or resume filtering per base domain with subdomain inheritance; shared-hosting subdomains are isolated so pausing one page does not pause the whole platform. While paused, no styles are injected, no elements are hidden, and network requests are not blocked by the extension. Use the sites button next to the master switch in the header to review all paused sites and restore one or all of them.
+- **On-page feedback**: toggling the master switch, a filter category, or the current site briefly shows a small status toast on the page so you can confirm changes right where you are (the toast is never counted as hidden content).
 - **Smart short-label detection**: only recognizes exact short labels on the page such as “Ad”, “Sponsored” or “Promoted”, then walks up to a reasonable card container. Ordinary body text that mentions those words is left alone.
-- **Element picker**: click “Pick page element”, then click the content you want to hide. Use `↑` to widen the selection, `↓` to narrow it, and `Esc` or right-click to cancel. Changes take effect immediately after saving; hitting the custom-rule character limit shows a clear message instead of silently dropping input.
-- **Custom hiding rules**: supports selectors, domain restrictions, exceptions and comments. Rules are validated line by line before saving with clear error messages.
+- **Element picker with group mode**: click “Pick page element”, then click the content you want to hide. Use `↑` to widen the selection, `↓` to narrow it, and `Esc` or right-click to cancel. Besides hiding a single element, press `S` (or `Tab`) to switch to group mode and hide all elements sharing the same stable class selector at once (or hold `Shift` while clicking for a one-off group pick). Matching items are previewed with dashed outlines without modifying page element attributes; bare tag or unsafe structural matches (such as `main` or dialogs) are blocked with a warning. Changes take effect immediately after saving; hitting the custom-rule character limit shows a clear message instead of silently dropping input.
+- **Custom hiding rules**: supports selectors, domain restrictions, exceptions and comments. Rules are validated line by line before saving with clear error messages. The rules dialog includes an “Insert current domain prefix” button and a live character count (12,000-character limit).
+- **Fast startup and low page overhead**: built-in rules are compiled lazily per category and per-host filtering results are cached. Critical hiding CSS is injected first on load, while short-label marking runs asynchronously. Ordinary text updates (such as clocks and counters) no longer trigger full-page rescans, only added nodes are scanned incrementally, and switching UI language alone skips visual recalculation. The popup loads config and tab info in parallel and syncs external config changes live.
 - **Per-page stats**: the popup shows the number of items hidden on the current page and the active rule count, mirrored on the toolbar badge (up to `99+`); stale badges are cleared when navigating to a new page or a page where scripts cannot be injected.
 - **Bilingual interface**: follows the browser language by default (Chinese browsers show Chinese, English browsers show English), and can be switched anytime with the `中文 / EN` control in the popup footer. Page picker hints and rule validation errors follow the selected language too.
-- **Popup footer version**: the centered footer line shows the resale notice followed by the version, e.g. “Free & open source · Not for resale · v0.3.1”.
+- **Popup footer version**: the centered footer line shows the resale notice followed by the version, e.g. “Free & open source · Not for resale · v0.3.2”.
 
 ### Supported page types
 
@@ -44,10 +46,10 @@ Two rule sets are bundled:
 
 1. Open `edge://extensions/` in Microsoft Edge (or the extension page in another Chromium browser).
 2. Turn on Developer mode.
-3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.1/`.
+3. Click **Load unpacked** and select `dist/cleanpage-ad-filter-edge-v0.3.2/`.
 4. Open any web page and click the CleanPage toolbar icon to see the current site status.
 
-You can also unzip `dist/cleanpage-ad-filter-edge-v0.3.1.zip` and load the unzipped folder. For store upload use `dist/cleanpage-ad-filter-store-v0.3.1.zip` (its root contains `manifest.json`, plus `LICENSE` and `NOTICE.txt`).
+You can also download the single `cleanpage-ad-filter-edge-v0.3.2.zip` from GitHub Releases and load the unzipped folder. (The `dist/cleanpage-ad-filter-store-v0.3.2.zip` produced by local builds has `manifest.json` at the zip root and is only for developer store submission, not attached to Releases.)
 
 > Note: the extension does not request `host_permissions`. Element hiding is handled by the content script declared in the manifest. Reading the current host name, sending stats and re-injecting the content script from the popup rely on `activeTab` + `scripting` (granted when the user clicks the extension icon). If a page that was already open has not picked up the extension after installation, refresh the page or click the extension icon once.
 
@@ -59,7 +61,7 @@ You can also unzip `dist/cleanpage-ad-filter-edge-v0.3.1.zip` and load the unzip
 
 From top to bottom:
 
-1. Brand mark and the **master switch** at the top right.
+1. Brand mark, the **paused sites** button (with count badge) and the **master switch** at the top right.
 2. **Current site** card: host name, rule-type badge (General rules / Site-specific rules / Paused on this site), site switch, hidden count on this page and active-rule summary.
 3. **Filters**: four visual categories plus “Ad request blocking” below the divider.
 4. **Pick page element** and **Custom rules** (with rule-count badge).
@@ -169,10 +171,10 @@ Requires Node.js 22+, Python 3 (only when regenerating icons with Pillow), and M
 # Build: generate rules/network-rules.json, copy dist, build both zips
 node tools/build.mjs
 
-# Core logic and public-copy unit tests (25 tests)
+# Core logic and public-copy unit tests (27 tests)
 node --test tests/unit-core.test.mjs
 
-# Offline E2E: headless Edge + local HTTPS fixtures + temporary test extension copy (124 tests)
+# Offline E2E: headless Edge + local HTTPS fixtures + temporary test extension copy (132 tests)
 node tests/e2e-cdp.mjs
 ```
 

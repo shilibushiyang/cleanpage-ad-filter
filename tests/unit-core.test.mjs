@@ -510,7 +510,7 @@ test('config: countCustomRuleLines 与 chrome.storage 模拟读写', async () =>
 test('manifest: MV3、权限、内容脚本、DNR、图标与文件引用', () => {
   const manifest = JSON.parse(readExt('manifest.json'));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '0.3.1');
+  assert.equal(manifest.version, '0.3.2');
   assert.equal(manifest.default_locale, 'zh_CN');
   assert.equal(manifest.name, '__MSG_extName__');
   assert.equal(manifest.description, '__MSG_extDescription__');
@@ -667,9 +667,47 @@ test('公开文案：隐私说明与商店文案包含中性免责措辞', () =>
   assert.ok(/English|English version|Privacy/i.test(privacy), '隐私说明应包含英文部分');
   const listing = readRoot('store-assets/store-listing.md');
   assert.ok(/与任何网站.*无关|不隶属于|无关联/.test(listing), '商店文案应有与网站无关的声明');
-  assert.ok(listing.includes('0.3.1'), '商店文案应更新到当前版本');
+  const curVer = JSON.parse(readExt('manifest.json')).version;
+  assert.ok(listing.includes(curVer), '商店文案应更新到当前版本');
   const notice = readRoot('NOTICE.txt');
   assert.ok(notice.includes('PolyForm Noncommercial License 1.0.0'));
   assert.ok(/禁止倒卖|Resale/i.test(notice));
   assert.ok(notice.includes('https://github.com/shilibushiyang/cleanpage-ad-filter'));
+});
+
+test('v0.3.2 性能缓存正确性：selectorsForHost 跨站隔离、#@# 例外与返回副本', () => {
+  const text = [
+    '##.global-promo',
+    '##.allowed-item',
+    'alpha.example##.alpha-only',
+    'alpha.example#@#.allowed-item',
+    'beta.example##.beta-only',
+  ].join('\n');
+  const compiled = QP.compileAdRules(QP.splitRuleText(text), 'zh');
+  const rules = compiled.rules;
+  const a1 = QP.selectorsForHost(rules, 'alpha.example');
+  const b1 = QP.selectorsForHost(rules, 'beta.example');
+  assert.ok(a1.includes('.global-promo') && a1.includes('.alpha-only'));
+  assert.ok(!a1.includes('.allowed-item'), 'alpha 的 #@# 例外应在 alpha 生效');
+  assert.ok(b1.includes('.allowed-item') && b1.includes('.beta-only') && !b1.includes('.alpha-only'), 'beta 不应继承 alpha 的缓存结果');
+  a1.push('.mutated');
+  assert.ok(!QP.selectorsForHost(rules, 'alpha.example').includes('.mutated'), '返回副本被外部修改不应污染缓存');
+  const nextRules = rules.concat([{ kind: 'hide', selector: '.extra-one', domains: [], excluded: [] }]);
+  assert.ok(QP.selectorsForHost(nextRules, 'alpha.example').includes('.extra-one'), '新规则数组引用应触发重新计算而非命中旧缓存');
+});
+
+test('v0.3.2 新增 i18n 键：中英文对称且文案非空', () => {
+  const keys = [
+    'pickerBar', 'pickerBarLift', 'pickerBarGroup', 'pickerBarGroupLift', 'pickerGroupLabel',
+    'pickerGroupUnsafe', 'pickerGroupUnsafeToast', 'toastGroupPickedSaved',
+    'sitesBtnTitle', 'sitesModalTitle', 'sitesModalDesc', 'sitesEmpty', 'resumeSiteBtn', 'resumeAllBtn', 'closeBtn',
+    'insertDomainBtn', 'insertDomainTitle',
+    'pageFbMasterOff', 'pageFbMasterOn', 'pageFbSiteOff', 'pageFbSiteOn', 'pageFbCatOn', 'pageFbCatOff',
+  ];
+  for (const key of keys) {
+    for (const lang of ['zh', 'en']) {
+      const val = QP.i18n.t(lang, key, { count: 3, n: 1, name: 'X' });
+      assert.ok(typeof val === 'string' && val.length > 0, `${lang}.${key} 应有非空文案`);
+    }
+  }
 });

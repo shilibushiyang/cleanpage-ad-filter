@@ -47,12 +47,14 @@
   const GENERIC_LABEL_SET = makeLabelSet(QP.SMART_LABELS && QP.SMART_LABELS.generic);
   const SOCIAL_LABEL_SET = makeLabelSet(QP.SMART_LABELS && QP.SMART_LABELS.social);
 
-  // 内置规则只在启动时编译一次，按分类保存。
-  const builtinByCat = { feed: [], display: [], float: [], video: [] };
-  if (QP.BUILTIN_RULES && typeof QP.compileAdRules === 'function') {
-    for (const cat of CATEGORY_KEYS) {
-      builtinByCat[cat] = QP.compileAdRules(QP.BUILTIN_RULES[cat] || []).rules;
+  // 内置规则按分类惰性编译：暂停站点、总开关关闭或某类关闭时不编译对应规则，减少页面冷启动开销。
+  const builtinByCat = {};
+  function getBuiltinCompiled(cat) {
+    if (!Object.prototype.hasOwnProperty.call(builtinByCat, cat)) {
+      const lines = (QP.BUILTIN_RULES && QP.BUILTIN_RULES[cat]) || [];
+      builtinByCat[cat] = QP.compileAdRules(lines).rules;
     }
+    return builtinByCat[cat];
   }
 
   // ---------------------------------------------------------------------------
@@ -69,10 +71,19 @@
   let markerOwned = new Set();
   let lastReported = -1;
   let initialized = false;
+  let configApplied = false;
+  let lastVisualSig = '';
+  let markersDirty = true;
+  let markersScheduled = 0;
+  let lastScanAt = 0;
+  let lastCustomText = null;
+  let lastCustomCompiled = null;
+  const selectorValidCache = new Map();
   let scanTimer = 0;
   let observer = null;
   let domReadyBound = false;
   let storageBound = false;
+  let visibilityBound = false;
   let initPromise = null;
 
   function extensionAlive() {
@@ -145,10 +156,15 @@
 
     for (const cat of CATEGORY_KEYS) {
       if (!nextConfig[cat]) continue;
-      for (const selector of QP.selectorsForHost(builtinByCat[cat], HOST)) push(selector);
+      for (const selector of QP.selectorsForHost(getBuiltinCompiled(cat), HOST)) push(selector);
     }
 
-    const custom = QP.compileAdRules(QP.splitRuleText(nextConfig.customRules));
+    const customText = nextConfig.customRules || '';
+    if (lastCustomCompiled === null || customText !== lastCustomText) {
+      lastCustomText = customText;
+      lastCustomCompiled = QP.compileAdRules(QP.splitRuleText(customText));
+    }
+    const custom = lastCustomCompiled;
     const activeCustom = QP.selectorsForHost(custom.rules, HOST);
     for (const selector of activeCustom) push(selector);
 
@@ -164,17 +180,32 @@
     };
   }
 
-  /** 用离屏 DocumentFragment 验证 CSS 选择器语法；写错的自定义规则只会被跳过，不影响其余规则。 */
+  function isSelectorValidFast(selector, fragment) {
+    if (selectorValidCache.has(selector)) return selectorValidCache.get(selector);
+    let ok = false;
+    // CSS.supports 走原生解析器且不触碰 DOM，比逐条 querySelector 快得多；未通过时再用 Fragment 复核。
+    if (globalThis.CSS && typeof globalThis.CSS.supports === 'function') {
+      try { if (globalThis.CSS.supports('selector(' + selector + ')')) ok = true; } catch (err) { ok = false; }
+    }
+    if (!ok) {
+      try {
+        fragment.querySelector(selector);
+        ok = true;
+      } catch (err) {
+        ok = false;
+      }
+    }
+    if (selectorValidCache.size >= 2000) selectorValidCache.clear();
+    selectorValidCache.set(selector, ok);
+    return ok;
+  }
+
+  /** 验证 CSS 选择器语法；写错的自定义规则只会被跳过，不影响其余规则，结果带缓存。 */
   function filterValidSelectors(list) {
     const fragment = document.createDocumentFragment();
     const out = [];
     for (const selector of list) {
-      try {
-        fragment.querySelector(selector);
-        out.push(selector);
-      } catch (err) {
-        /* 无效选择器：跳过 */
-      }
+      if (isSelectorValidFast(selector, fragment)) out.push(selector);
     }
     return out;
   }
@@ -543,6 +574,68 @@
     return withNth && isUniqueSelector(withNth) ? withNth : simple;
   }
 
+  // 同类批量模式：优先使用稳定的结构类名，不依赖 :nth-of-type 或随机哈希类。
+  function isGroupStableClass(name) {
+    if (!isStableClass(name) || name.length > 42) return false;
+    if (/^\d+$/.test(name) || /[0-9a-f]{8,}/i.test(name) || /\d{5,}/.test(name)) return false;
+    if (/^(css|sc|style|emotion|tw)-[a-z0-9]{4,}$/i.test(name)) return false;
+    return true;
+  }
+
+  function simpleClassSelector(el) {
+    const tag = el.tagName.toLowerCase();
+    const classes = Array.from(el.classList || []).filter(isGroupStableClass).slice(0, 3);
+    return tag + classes.map((c) => '.' + cssEscape(c)).join('');
+  }
+
+  function buildGroupSelector(el) {
+    if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return '';
+    if (/^(main|nav|header|footer)$/i.test(el.tagName)) return '';
+    const own = simpleClassSelector(el);
+    // 只接受带类名的选择器，避免裸标签（如 div / p）一次匹配全站普通内容。
+    if (own.includes('.') && !/^(div|span)$/i.test(el.tagName)) {
+      try {
+        const n = document.querySelectorAll(own).length;
+        if (n > 0 && n <= 400) return own;
+      } catch (err) { /* try parent below */ }
+    } else if (own.includes('.')) {
+      try {
+        const n = document.querySelectorAll(own).length;
+        if (n > 0 && n <= 400) return own;
+      } catch (err) { /* fall through */ }
+    }
+    // 自身无稳定类名时向上找 1～3 层有稳定类名的父容器
+    let p = el.parentElement;
+    for (let d = 0; p && d < 3 && p !== document.body && p !== document.documentElement; d += 1, p = p.parentElement) {
+      if (/^(main|nav|header|footer)$/i.test(p.tagName)) break;
+      const cand = simpleClassSelector(p);
+      if (!cand.includes('.')) continue;
+      try {
+        const n = document.querySelectorAll(cand).length;
+        if (n > 0 && n <= 400) return cand;
+      } catch (err) { /* ignore */ }
+    }
+    return '';
+  }
+
+  function getSafeGroupMatches(selector) {
+    if (!selector || selector.length > 500 || selector.indexOf('.') < 0) return null;
+    let matches = [];
+    try {
+      const list = document.querySelectorAll(selector);
+      if (!list.length || list.length > 400) return null;
+      for (const el of list) {
+        if (!el || el.nodeType !== 1) return null;
+        if (el === document.documentElement || el === document.body || isOwnUiElement(el)) return null;
+        if (el.matches('main, [role="main"], nav, [role="navigation"], [role="dialog"]')) return null;
+        matches.push(el);
+      }
+    } catch (err) {
+      return null;
+    }
+    return matches;
+  }
+
   function showToast(text) {
     const old = document.getElementById(TOAST_ID);
     if (old) old.remove();
@@ -609,9 +702,12 @@
     const box = document.createElement('div');
     box.className = 'qp-pk-box';
     box.style.display = 'none';
+    const groupLayer = document.createElement('div');
+    groupLayer.className = 'qp-pk-group-layer';
     const tip = document.createElement('div');
     tip.className = 'qp-pk-tip';
     tip.style.display = 'none';
+    root.appendChild(groupLayer);
     root.appendChild(bar);
     root.appendChild(box);
     root.appendChild(tip);
@@ -622,11 +718,39 @@
     let lift = 0;
     let target = null;
     let selector = '';
+    let groupMode = false;
+    let groupSafe = false;
+    let groupCount = 0;
+    const groupBoxes = [];
+
+    const clearGroupBoxes = () => {
+      while (groupBoxes.length) groupBoxes.pop().remove();
+    };
+
+    const renderGroupBoxes = (items) => {
+      clearGroupBoxes();
+      const max = Math.min(items.length, 80);
+      for (let i = 0; i < max; i += 1) {
+        const r = items[i].getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        const b = document.createElement('div');
+        b.className = 'qp-pk-group-box';
+        b.style.left = Math.max(0, r.left) + 'px';
+        b.style.top = Math.max(0, r.top) + 'px';
+        b.style.width = Math.max(2, r.width) + 'px';
+        b.style.height = Math.max(2, r.height) + 'px';
+        groupLayer.appendChild(b);
+        groupBoxes.push(b);
+      }
+    };
 
     const update = () => {
       if (!chain.length) {
         target = null;
         selector = '';
+        groupSafe = false;
+        groupCount = 0;
+        clearGroupBoxes();
         box.style.display = 'none';
         tip.style.display = 'none';
         bar.textContent = tr('pickerBarIdle');
@@ -634,8 +758,38 @@
       }
       const idx = Math.max(0, Math.min(lift, chain.length - 1));
       target = chain[idx];
-      selector = buildElementSelector(target);
       const rect = target.getBoundingClientRect();
+
+      if (groupMode) {
+        selector = buildGroupSelector(target);
+        const matches = selector ? getSafeGroupMatches(selector) : null;
+        groupSafe = !!matches;
+        groupCount = matches ? matches.length : 0;
+        box.style.display = 'block';
+        box.style.left = Math.max(0, rect.left) + 'px';
+        box.style.top = Math.max(0, rect.top) + 'px';
+        box.style.width = Math.max(2, rect.width) + 'px';
+        box.style.height = Math.max(2, rect.height) + 'px';
+        if (matches) renderGroupBoxes(matches);
+        else clearGroupBoxes();
+
+        tip.style.display = 'block';
+        tip.classList.toggle('is-warn', !groupSafe);
+        const label = groupSafe
+          ? tr('pickerGroupLabel', { count: groupCount, selector })
+          : tr('pickerGroupUnsafe');
+        const clipped = label.length > 110 ? label.slice(0, 108) + '…' : label;
+        if (tip.textContent !== clipped) tip.textContent = clipped;
+        const tipTop = rect.top > 44 ? rect.top - 30 : Math.min(window.innerHeight - 34, rect.bottom + 8);
+        tip.style.left = Math.max(6, Math.min(window.innerWidth - 300, rect.left)) + 'px';
+        tip.style.top = Math.max(6, tipTop) + 'px';
+        bar.textContent = lift > 0 ? tr('pickerBarGroupLift', { n: lift }) : tr('pickerBarGroup');
+        return;
+      }
+
+      clearGroupBoxes();
+      tip.classList.remove('is-warn');
+      selector = buildElementSelector(target);
       box.style.display = 'block';
       box.style.left = Math.max(0, rect.left) + 'px';
       box.style.top = Math.max(0, rect.top) + 'px';
@@ -679,11 +833,20 @@
     };
 
     const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         stopPicker();
+        return;
+      }
+      if (e.key === 'Tab' || (e.key && (e.key === 's' || e.key === 'S'))) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        groupMode = !groupMode;
+        update();
         return;
       }
       if (!chain.length) return;
@@ -707,11 +870,28 @@
         stopPicker();
         return;
       }
-      if (!target || !selector) return;
+      const useGroup = groupMode || e.shiftKey;
+      const chosen = useGroup ? buildGroupSelector(target || base) : selector;
+      if (!chosen) {
+        if (!useGroup) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        showToast(tr('pickerGroupUnsafeToast'));
+        return;
+      }
+      if (useGroup && !getSafeGroupMatches(chosen)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        showToast(tr('pickerGroupUnsafeToast'));
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-      const chosen = selector;
+      const matchedBefore = useGroup ? getSafeGroupMatches(chosen) : null;
+      const countBefore = matchedBefore ? matchedBefore.length : 1;
       stopPicker();
       savePickedRule(chosen).then((res) => {
         if (res.error) {
@@ -720,8 +900,10 @@
             ? QP.i18n.t(lang, 'ruleErrLimit')
             : (res.message || QP.i18n.t(lang, 'retry'));
           showToast(tr('toastSaveFailed', { msg }));
-        } else if (res.added) showToast(tr('toastPickedSaved'));
-        else showToast(tr('toastRuleExists'));
+        } else if (res.added) {
+          if (useGroup) showToast(tr('toastGroupPickedSaved', { count: countBefore }));
+          else showToast(tr('toastPickedSaved'));
+        } else showToast(tr('toastRuleExists'));
       });
     };
 
@@ -746,18 +928,61 @@
   function refreshCurrentMarkers() {
     if (active && config.feed) evaluateMarkers();
     else restoreAllMarkers();
+    markersDirty = false;
+    lastScanAt = Date.now();
+  }
+
+  function ensureMarkersFresh() {
+    if (!active || !config.feed) {
+      if (markerOwned.size) restoreAllMarkers();
+      markersDirty = false;
+      return;
+    }
+    if (markersDirty) refreshCurrentMarkers();
+  }
+
+  function scheduleInitialMarkers() {
+    if (markersScheduled || !active) return;
+    const run = () => {
+      markersScheduled = 0;
+      if (!extensionAlive() || !active) return;
+      ensureMarkersFresh();
+      reportStats(false);
+    };
+    markersScheduled = setTimeout(run, document.readyState === 'loading' ? 80 : 24);
+  }
+
+  function visualSignature(c) {
+    return [c.enabled, c.feed, c.display, c.float, c.video, c.customRules, QP.isHostDisabled(c, HOST) ? 1 : 0].join('\u0001');
   }
 
   function applyConfig(nextConfig) {
-    config = QP.normalizeConfig(nextConfig);
+    const next = QP.normalizeConfig(nextConfig);
+    const vsig = visualSignature(next);
+    const unchangedVisual = configApplied && vsig === lastVisualSig;
+    config = next;
+    if (unchangedVisual) {
+      // 仅界面语言等外观无关字段变化：无需重算选择器或扫描页面。
+      if (picker && typeof picker.refresh === 'function') picker.refresh();
+      return;
+    }
+    lastVisualSig = vsig;
+    configApplied = true;
     const state = computeState(config);
     active = state.active;
     siteDisabled = state.siteDisabled;
     customStats = state.customStats;
+    markersDirty = true;
 
     if (active) {
+      // 首屏先同步注入 CSS（第一时间挡住广告，避免闪烁），标签遍历按场景立即或稍后执行。
       applySelectors(state.selectors);
-      refreshCurrentMarkers();
+      if (initialized) {
+        refreshCurrentMarkers();
+        reportStats(false);
+      } else {
+        scheduleInitialMarkers();
+      }
       if (picker && typeof picker.refresh === 'function') picker.refresh();
     } else {
       validSelectors = [];
@@ -765,14 +990,19 @@
       cssText = '';
       removeStyle();
       restoreAllMarkers();
+      markersDirty = false;
       if (picker) stopPicker();
+      reportStats(false);
     }
-    reportStats(false);
   }
 
   function scheduleScan(delay) {
     if (scanTimer || !initialized) return;
-    scanTimer = setTimeout(runScheduledScan, typeof delay === 'number' ? delay : SCAN_DELAY);
+    // 突发 DOM 变化合并：距上次扫描太近时适当顺延，避免与首屏/操作扫描叠加。
+    const elapsed = Date.now() - lastScanAt;
+    const base = typeof delay === 'number' ? delay : SCAN_DELAY;
+    const wait = lastScanAt && elapsed < 180 ? Math.max(base, 180 - elapsed + 60) : base;
+    scanTimer = setTimeout(runScheduledScan, wait);
   }
 
   function runScheduledScan() {
@@ -785,24 +1015,55 @@
       return;
     }
     if (!active) return;
-    refreshCurrentMarkers();
+    ensureMarkersFresh();
     reportStats(false);
+  }
+
+  function isPossibleLabelText(value) {
+    const raw = String(value || '');
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > LABEL_MAX_LEN) return false;
+    const set = IS_X || IS_FACEBOOK ? SOCIAL_LABEL_SET : GENERIC_LABEL_SET;
+    return set.has(normalizeLabel(trimmed));
+  }
+
+  function isRelevantMutation(m) {
+    const target = m && m.target;
+    if (!target || isOwnUiElement(target)) return false;
+    if (target.parentElement && isOwnUiElement(target.parentElement)) return false;
+    if (m.type === 'characterData') {
+      // 时钟、计数器、进度文字每秒多次变动，但只有短文本且像广告标签时才需要重扫标签。
+      return isPossibleLabelText(target.nodeValue);
+    }
+    if (m.type === 'childList') {
+      const nodes = [];
+      if (m.addedNodes) for (let i = 0; i < m.addedNodes.length; i += 1) nodes.push(m.addedNodes[i]);
+      if (m.removedNodes) for (let i = 0; i < m.removedNodes.length; i += 1) nodes.push(m.removedNodes[i]);
+      for (const n of nodes) {
+        if (!n) continue;
+        if (n.nodeType === 1) {
+          if (isOwnUiElement(n)) continue;
+          if (/^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE)$/.test(n.tagName)) continue;
+          return true;
+        }
+        if (n.nodeType === 3 && isPossibleLabelText(n.nodeValue)) return true;
+      }
+      return false;
+    }
+    return true;
   }
 
   function ensureObserver() {
     if (observer || !document.documentElement || typeof MutationObserver !== 'function') return;
     observer = new MutationObserver((mutations) => {
       if (!active) return;
-      // 忽略扩展自己注入的样式、拾取器与提示条引起的变化，避免自我触发反复扫描。
-      let relevant = false;
-      for (const mutation of mutations) {
-        const target = mutation && mutation.target;
-        if (target && isOwnUiElement(target)) continue;
-        if (target && target.parentElement && isOwnUiElement(target.parentElement)) continue;
-        relevant = true;
-        break;
+      for (const m of mutations) {
+        if (isRelevantMutation(m)) {
+          markersDirty = true;
+          scheduleScan();
+          return;
+        }
       }
-      if (relevant) scheduleScan();
     });
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
@@ -813,7 +1074,8 @@
       const el = ensureStyle();
       if (el && el.textContent !== cssText) el.textContent = cssText;
     }
-    refreshCurrentMarkers();
+    // 若解析期新增节点已把 markersDirty 置真，则在这里补齐一次；否则不重复扫整页。
+    ensureMarkersFresh();
     reportStats(false);
   }
 
@@ -824,7 +1086,7 @@
       window.addEventListener('DOMContentLoaded', onDomReady, { once: true });
     }
     window.addEventListener('load', () => {
-      if (active) scheduleScan(60);
+      if (active) scheduleScan(120);
     }, { once: true });
   }
 
@@ -834,9 +1096,7 @@
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local' || !changes || !changes[QP.CONFIG_KEY]) return;
       if (!extensionAlive()) return;
-      const next = changes[QP.CONFIG_KEY].newValue;
-      applyConfig(next);
-      if (active) scheduleScan(120);
+      applyConfig(changes[QP.CONFIG_KEY].newValue);
     });
   }
 
@@ -851,22 +1111,16 @@
     initialized = true;
     bindStorage();
     ensureObserver();
-    if (document.body) {
-      refreshCurrentMarkers();
-      reportStats(false);
-    }
-    if (active) scheduleScan(SCAN_DELAY);
+    if (active && document.body) scheduleInitialMarkers();
     return true;
   }
 
-  /** 弹窗查询前先从 storage 同步一次，避免 storage.onChanged 尚未送达时拿到旧状态。 */
+  /** 消息兜底：只有 storage 推送不可用时才同步读取存储。 */
   async function syncConfigFromStorage() {
+    if (storageBound) return;
     try {
       const fresh = await QP.loadConfig();
-      if (JSON.stringify(fresh) !== JSON.stringify(config)) {
-        applyConfig(fresh);
-        initialized = true;
-      }
+      if (JSON.stringify(fresh) !== JSON.stringify(config)) applyConfig(fresh);
     } catch (err) {
       /* ignore */
     }
@@ -882,17 +1136,17 @@
       return;
     }
     if (msg.type === 'qp:getStats') {
-      initPromise.then(async () => {
+      initPromise.then(() => {
         if (!extensionAlive()) {
           sendResponse({ ok: false });
           return;
         }
-        await syncConfigFromStorage();
-        if (active) refreshCurrentMarkers();
+        // CSS 与标记已由 applyConfig / MutationObserver 保持最新；这里只同步未推送的变更并统计数量。
+        ensureMarkersFresh();
         const hidden = reportStats(false);
         sendResponse({
           ok: true,
-          ready: true,
+          ready: initialized,
           hidden,
           host: HOST,
           active,
@@ -905,12 +1159,11 @@
       return true;
     }
     if (msg.type === 'qp:pickerStart') {
-      initPromise.then(async () => {
+      initPromise.then(() => {
         if (!extensionAlive()) {
           sendResponse({ ok: false, reason: 'context' });
           return;
         }
-        await syncConfigFromStorage();
         if (!active) {
           sendResponse({ ok: false, reason: siteDisabled ? 'site-disabled' : 'disabled' });
           return;
@@ -919,6 +1172,12 @@
         sendResponse({ ok: !!picker });
       }).catch(() => sendResponse({ ok: false }));
       return true;
+    }
+    if (msg.type === 'qp:toast') {
+      const text = String(msg.text || '').trim().slice(0, 90);
+      if (text) showToast(text);
+      sendResponse({ ok: !!text });
+      return false;
     }
   });
 

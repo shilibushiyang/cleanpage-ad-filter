@@ -45,10 +45,24 @@
     modalCancel: $('modalCancel'),
     saveRules: $('saveRules'),
     toast: $('toast'),
+    sitesBtn: $('sitesBtn'),
+    pausedCount: $('pausedCount'),
+    sitesModal: $('sitesModal'),
+    sitesModalClose: $('sitesModalClose'),
+    sitesDoneBtn: $('sitesDoneBtn'),
+    pausedList: $('pausedList'),
+    pausedEmpty: $('pausedEmpty'),
+    resumeAllBtn: $('resumeAllBtn'),
+    insertDomainBtn: $('insertDomainBtn'),
+    rulesCharCount: $('rulesCharCount'),
   };
   const toggles = Array.from(document.querySelectorAll('.js-toggle'));
   const rows = Array.from(document.querySelectorAll('.row[data-key]'));
   const langButtons = Array.from(document.querySelectorAll('.lang-btn[data-lang]'));
+  const i18nNodes = Array.from(document.querySelectorAll('[data-i18n]'));
+  const i18nHtmlNodes = Array.from(document.querySelectorAll('[data-i18n-html]'));
+  const i18nAriaNodes = Array.from(document.querySelectorAll('[data-i18n-aria-label]'));
+  const i18nTitleNodes = Array.from(document.querySelectorAll('[data-i18n-title]'));
 
   let config = null;
   let activeTab = null;
@@ -57,12 +71,16 @@
   let contentReady = false;
   let pageStats = null;
   let rulesModalOpen = false;
+  let sitesModalOpen = false;
   let resetArmed = false;
   let resetTimer = 0;
   let toastTimer = 0;
   let uiLang = 'zh';
+  let lastRenderedLang = '';
   let statusState = null;
   let writeChain = Promise.resolve();
+  let pendingWrites = 0;
+  let extStatsTimer = 0;
 
   function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -88,28 +106,33 @@
     return QP.i18n.t(uiLang, key, vars);
   }
 
-  /** 按当前配置语言刷新静态文案、标题、无障碍标签与语言按钮状态。 */
-  function refreshLang() {
+  function setText(node, value) {
+    const s = String(value);
+    if (node && node.textContent !== s) node.textContent = s;
+  }
+
+  /** 按当前配置语言刷新静态文案、标题、无障碍标签与语言按钮状态（语言未变时跳过重复写入）。 */
+  function refreshLang(force) {
     uiLang = QP.i18n.resolveLang(config ? config.language : 'auto', runtimeLocale());
+    if (!force && uiLang === lastRenderedLang) return;
+    lastRenderedLang = uiLang;
     document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
-    document.title = t('docTitle');
-    for (const node of document.querySelectorAll('[data-i18n]')) {
-      const key = node.getAttribute('data-i18n');
-      const text = t(key);
-      if (text) node.textContent = text;
+    if (document.title !== t('docTitle')) document.title = t('docTitle');
+    for (const node of i18nNodes) {
+      const text = t(node.getAttribute('data-i18n'));
+      if (text) setText(node, text);
     }
-    for (const node of document.querySelectorAll('[data-i18n-html]')) {
-      const key = node.getAttribute('data-i18n-html');
-      const html = t(key);
-      if (html) node.innerHTML = html;
+    for (const node of i18nHtmlNodes) {
+      const html = t(node.getAttribute('data-i18n-html'));
+      if (html && node.innerHTML !== html) node.innerHTML = html;
     }
-    for (const node of document.querySelectorAll('[data-i18n-aria-label]')) {
+    for (const node of i18nAriaNodes) {
       const label = t(node.getAttribute('data-i18n-aria-label'));
-      if (label) node.setAttribute('aria-label', label);
+      if (label && node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
     }
-    for (const node of document.querySelectorAll('[data-i18n-title]')) {
+    for (const node of i18nTitleNodes) {
       const title = t(node.getAttribute('data-i18n-title'));
-      if (title) node.setAttribute('title', title);
+      if (title && node.getAttribute('title') !== title) node.setAttribute('title', title);
     }
     for (const button of langButtons) {
       const active = button.getAttribute('data-lang') === uiLang;
@@ -143,12 +166,13 @@
   function setBadge(text, kind) {
     if (!text) {
       el.siteBadge.hidden = true;
-      el.siteBadge.textContent = '';
+      if (el.siteBadge.textContent) el.siteBadge.textContent = '';
       return;
     }
     el.siteBadge.hidden = false;
-    el.siteBadge.textContent = text;
-    el.siteBadge.className = 'badge' + (kind ? ' badge--' + kind : '');
+    setText(el.siteBadge, text);
+    const cls = 'badge' + (kind ? ' badge--' + kind : '');
+    if (el.siteBadge.className !== cls) el.siteBadge.className = cls;
   }
 
   function renderStatusNote() {
@@ -281,7 +305,7 @@
 
     // 当前站点卡片
     if (!usable) {
-      el.siteHost.textContent = tabHost || t('siteUnavailable');
+      setText(el.siteHost, tabHost || t('siteUnavailable'));
       el.siteHost.title = '';
       setBadge(t('badgeUnsupported'), 'off');
       el.siteDot.classList.add('is-off');
@@ -289,7 +313,7 @@
       setSwitch(el.siteToggle, false);
       el.pickBtn.disabled = true;
     } else {
-      el.siteHost.textContent = tabHost;
+      setText(el.siteHost, tabHost);
       el.siteHost.title = tabHost;
       el.siteToggle.disabled = !masterOn;
       setSwitch(el.siteToggle, !pausedBySite);
@@ -308,25 +332,25 @@
 
     // 本页已隐藏数量与摘要
     if (!masterOn) {
-      el.hiddenCount.textContent = '0';
-      el.activeSummary.textContent = t('summaryMasterOff');
+      setText(el.hiddenCount, '0');
+      setText(el.activeSummary, t('summaryMasterOff'));
     } else if (!usable) {
-      el.hiddenCount.textContent = '0';
-      el.activeSummary.textContent = t('summaryUnsupportedHint');
+      setText(el.hiddenCount, '0');
+      setText(el.activeSummary, t('summaryUnsupportedHint'));
     } else if (pausedBySite) {
-      el.hiddenCount.textContent = '0';
-      el.activeSummary.textContent = t('summaryPaused');
+      setText(el.hiddenCount, '0');
+      setText(el.activeSummary, t('summaryPaused'));
     } else if (!contentReady) {
-      el.hiddenCount.textContent = '—';
-      el.activeSummary.textContent = t('summaryNoConnection');
+      setText(el.hiddenCount, '—');
+      setText(el.activeSummary, t('summaryNoConnection'));
     } else if (!pageStats) {
-      el.hiddenCount.textContent = '—';
-      el.activeSummary.textContent = t('summaryCounting');
+      setText(el.hiddenCount, '—');
+      setText(el.activeSummary, t('summaryCounting'));
     } else {
-      el.hiddenCount.textContent = String(typeof pageStats.hidden === 'number' ? pageStats.hidden : 0);
+      setText(el.hiddenCount, String(typeof pageStats.hidden === 'number' ? pageStats.hidden : 0));
       const parts = [t('summaryRules', { n: typeof pageStats.activeSelectors === 'number' ? pageStats.activeSelectors : 0 })];
       parts.push(t(config.network ? 'summaryNetOn' : 'summaryNetOff'));
-      el.activeSummary.textContent = parts.join(' · ');
+      setText(el.activeSummary, parts.join(' · '));
     }
 
     // 过滤项目开关
@@ -338,10 +362,10 @@
       setSwitch(button, checked);
       button.disabled = !masterOn;
     }
-    if (!masterOn) el.categorySummary.textContent = t('summaryMasterOff');
-    else if (onCount === CATEGORY_KEYS.length) el.categorySummary.textContent = t('categoryAllOn');
-    else if (onCount === 0) el.categorySummary.textContent = t('categoryAllOff');
-    else el.categorySummary.textContent = t('categoryOnCount', { n: onCount, total: CATEGORY_KEYS.length });
+    if (!masterOn) setText(el.categorySummary, t('summaryMasterOff'));
+    else if (onCount === CATEGORY_KEYS.length) setText(el.categorySummary, t('categoryAllOn'));
+    else if (onCount === 0) setText(el.categorySummary, t('categoryAllOff'));
+    else setText(el.categorySummary, t('categoryOnCount', { n: onCount, total: CATEGORY_KEYS.length }));
 
     for (const row of rows) {
       if (!masterOn) row.title = t('summaryMasterOff');
@@ -349,8 +373,17 @@
     }
 
     const ruleCount = QP.countCustomRuleLines(config.customRules || '');
-    el.rulesCount.textContent = String(ruleCount);
+    setText(el.rulesCount, String(ruleCount));
+    const pausedCount = Array.isArray(config.disabledSites) ? config.disabledSites.length : 0;
+    el.pausedCount.hidden = pausedCount === 0;
+    setText(el.pausedCount, pausedCount > 99 ? '99+' : String(pausedCount));
+    if (sitesModalOpen) renderPausedList();
     renderStatusNote();
+  }
+
+  function sendPageToast(text) {
+    if (!text || !tabUsable || !activeTab || typeof activeTab.id !== 'number') return;
+    sendToTab({ type: 'qp:toast', text }, 600);
   }
 
   // ---------------------------------------------------------------------------
@@ -368,6 +401,7 @@
    * 既不会互相覆盖，也不会因为正在刷新统计而丢弃用户操作。
    */
   function updateConfig(mutator) {
+    pendingWrites += 1;
     const run = async () => {
       const current = config || QP.normalizeConfig(null);
       const next = mutator(current);
@@ -375,7 +409,9 @@
       return saveAndRender(next);
     };
     const result = writeChain.then(run, run);
-    writeChain = result.catch(() => {});
+    writeChain = result.catch(() => {}).then(() => {
+      pendingWrites -= 1;
+    });
     return result;
   }
 
@@ -419,6 +455,7 @@
     else contentReady = false;
     render();
     showToast(t(enabledAfter ? 'toastFilterOn' : 'toastFilterOff'));
+    sendPageToast(t(enabledAfter ? 'pageFbMasterOn' : 'pageFbMasterOff'));
   }
 
   async function onCategoryToggle(key) {
@@ -432,6 +469,8 @@
     if (nextState === null) return;
     if (key === 'network') showToast(t(nextState ? 'toastNetworkOn' : 'toastNetworkOff'));
     await refreshStats();
+    const nameKey = 'cat' + key.charAt(0).toUpperCase() + key.slice(1) + 'Name';
+    sendPageToast(t(nextState ? 'pageFbCatOn' : 'pageFbCatOff', { name: t(nameKey) }));
   }
 
   async function onSiteToggle() {
@@ -449,6 +488,7 @@
     if (config.enabled) await refreshStats();
     else render();
     showToast(t(pausedBefore ? 'toastSiteResumed' : 'toastSitePaused'));
+    sendPageToast(t(pausedBefore ? 'pageFbSiteOn' : 'pageFbSiteOff'));
   }
 
   async function onPickClick() {
@@ -489,6 +529,7 @@
 
   function updateRulesFeedback() {
     const text = el.rulesInput.value || '';
+    if (el.rulesCharCount) el.rulesCharCount.textContent = text.length + ' / ' + QP.AD_RULE_CUSTOM_MAX;
     const lines = QP.splitRuleText(text);
     const errors = [];
     const probe = document.createDocumentFragment();
@@ -609,6 +650,87 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 已暂停站点管理弹层
+  // ---------------------------------------------------------------------------
+  function renderPausedList() {
+    if (!config || !el.pausedList) return;
+    const list = (Array.isArray(config.disabledSites) ? config.disabledSites : []).slice().sort();
+    el.pausedList.textContent = '';
+    for (const domain of list) {
+      const li = document.createElement('li');
+      li.className = 'paused-item';
+      const span = document.createElement('span');
+      span.className = 'paused-domain';
+      span.textContent = domain;
+      span.title = domain;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'paused-restore';
+      btn.setAttribute('data-domain', domain);
+      btn.textContent = t('resumeSiteBtn');
+      li.appendChild(span);
+      li.appendChild(btn);
+      el.pausedList.appendChild(li);
+    }
+    el.pausedEmpty.hidden = list.length > 0;
+    el.resumeAllBtn.disabled = list.length === 0;
+  }
+
+  function openSitesModal() {
+    if (!config) return;
+    if (rulesModalOpen) closeRulesModal();
+    sitesModalOpen = true;
+    renderPausedList();
+    el.sitesModal.hidden = false;
+  }
+
+  function closeSitesModal() {
+    sitesModalOpen = false;
+    el.sitesModal.hidden = true;
+    try {
+      el.sitesBtn.focus();
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  async function onPausedListClick(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('.paused-restore') : null;
+    if (!btn || !config) return;
+    const domain = btn.getAttribute('data-domain');
+    await updateConfig((cfg) => ({
+      ...cfg,
+      disabledSites: (cfg.disabledSites || []).filter((d) => d !== domain),
+    }));
+    render();
+    if (domain && domain === tabHost) await refreshStats();
+  }
+
+  async function onResumeAll() {
+    if (!config) return;
+    await updateConfig((cfg) => ({ ...cfg, disabledSites: [] }));
+    render();
+    if (tabUsable) await refreshStats();
+  }
+
+  function onInsertDomain() {
+    if (!config || !el.rulesInput) return;
+    const prefix = (tabHost ? (QP.getBaseDomain(tabHost) || tabHost) : '') + '##';
+    const text = el.rulesInput.value || '';
+    const start = typeof el.rulesInput.selectionStart === 'number' ? el.rulesInput.selectionStart : text.length;
+    const end = typeof el.rulesInput.selectionEnd === 'number' ? el.rulesInput.selectionEnd : text.length;
+    // 若光标不在行首，补一个换行，避免拼进上一条规则
+    const needsBreak = start > 0 && text[start - 1] !== '\n';
+    const insert = (needsBreak ? '\n' : '') + prefix;
+    el.rulesInput.value = text.slice(0, start) + insert + text.slice(end);
+    const caret = start + insert.length;
+    el.rulesInput.focus();
+    el.rulesInput.setSelectionRange(caret, caret);
+    disengageReset();
+    updateRulesFeedback();
+  }
+
+  // ---------------------------------------------------------------------------
   // 事件绑定与启动
   // ---------------------------------------------------------------------------
   el.masterToggle.addEventListener('click', onMasterToggle);
@@ -626,10 +748,22 @@
   });
   el.saveRules.addEventListener('click', onSaveRules);
   el.resetBtn.addEventListener('click', onResetClick);
+  el.sitesBtn.addEventListener('click', openSitesModal);
+  el.sitesModalClose.addEventListener('click', closeSitesModal);
+  el.sitesDoneBtn.addEventListener('click', closeSitesModal);
+  el.resumeAllBtn.addEventListener('click', onResumeAll);
+  el.pausedList.addEventListener('click', onPausedListClick);
+  el.sitesModal.addEventListener('click', (e) => {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-close-sites') === '1') closeSitesModal();
+  });
+  el.insertDomainBtn.addEventListener('click', onInsertDomain);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && rulesModalOpen) {
       e.preventDefault();
       closeRulesModal();
+    } else if (e.key === 'Escape' && sitesModalOpen) {
+      e.preventDefault();
+      closeSitesModal();
     }
   });
 
@@ -651,6 +785,32 @@
     });
   }
 
+  // 外部变更（如页面拾取器新增规则、其他窗口改语言/开关）实时同步到弹窗
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes || !changes[QP.CONFIG_KEY] || pendingWrites > 0) return;
+    const next = QP.normalizeConfig(changes[QP.CONFIG_KEY].newValue);
+    if (config && JSON.stringify(next) === JSON.stringify(config)) return;
+    const prevRules = config ? config.customRules : null;
+    const prevEnabled = config ? config.enabled : null;
+    config = next;
+    refreshLang();
+    render();
+    if (rulesModalOpen && prevRules !== next.customRules) {
+      el.rulesInput.value = next.customRules || '';
+      updateRulesFeedback();
+    }
+    if (prevEnabled !== next.enabled && !next.enabled) {
+      contentReady = false;
+      pageStats = null;
+      render();
+      return;
+    }
+    clearTimeout(extStatsTimer);
+    extStatsTimer = setTimeout(() => {
+      if (tabUsable && config && config.enabled) refreshStats();
+    }, 180);
+  });
+
   async function boot() {
     try {
       el.appVersion.textContent = 'v' + chrome.runtime.getManifest().version;
@@ -658,20 +818,25 @@
       el.appVersion.textContent = '';
     }
     if (el.versionSep) el.versionSep.hidden = !el.appVersion.textContent;
-    try {
-      config = await QP.loadConfig();
-    } catch (err) {
-      config = QP.normalizeConfig(null);
-    }
-    refreshLang();
-    try {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      activeTab = tabs && tabs[0] ? tabs[0] : null;
-    } catch (err) {
-      activeTab = null;
-    }
+    // 配置与当前标签页并行读取，缩短弹窗首屏就绪时间
+    const [loadedCfg, tabsRes] = await Promise.all([
+      QP.loadConfig().catch(() => QP.normalizeConfig(null)),
+      new Promise((resolve) => {
+        try {
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            void chrome.runtime.lastError;
+            resolve(tabs || []);
+          });
+        } catch (err) {
+          resolve([]);
+        }
+      }),
+    ]);
+    config = loadedCfg || QP.normalizeConfig(null);
+    activeTab = tabsRes[0] || null;
     tabHost = activeTab && activeTab.url ? hostOfUrl(activeTab.url) : '';
     tabUsable = !!(activeTab && typeof activeTab.id === 'number' && tabHost && isHttpUrl(activeTab.url));
+    refreshLang(true);
     render();
     if (tabUsable && config && config.enabled) await connectContent();
     render();

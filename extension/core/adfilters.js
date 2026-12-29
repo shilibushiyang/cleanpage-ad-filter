@@ -176,7 +176,10 @@
    * @param {string} hostname location.hostname
    * @returns {string[]} 去重后的选择器
    */
-  function selectorsForHost(rules, hostname) {
+  // 规则数组不可变，按数组引用与主机名缓存筛选结果，避免弹窗/统计反复扫描数百条规则。
+  const hostFilterCache = new WeakMap();
+
+  function computeSelectorsForHost(rules, hostname) {
     const hides = [];
     const hideSet = new Set();
     const allows = new Set();
@@ -189,6 +192,21 @@
       }
     }
     return hides.filter((sel) => !allows.has(sel));
+  }
+
+  function selectorsForHost(rules, hostname) {
+    if (!hostFilterCache || !Array.isArray(rules)) return computeSelectorsForHost(rules, hostname);
+    let perHost = hostFilterCache.get(rules);
+    if (!perHost) {
+      perHost = new Map();
+      hostFilterCache.set(rules, perHost);
+    }
+    const key = (QP.normalizeHost ? QP.normalizeHost(hostname) : String(hostname || '').toLowerCase());
+    if (perHost.has(key)) return perHost.get(key).slice();
+    const computed = computeSelectorsForHost(rules, hostname);
+    if (perHost.size >= 64) perHost.clear();
+    perHost.set(key, computed);
+    return computed.slice();
   }
 
   /** 由选择器列表拼出注入用的 CSS（只做隐藏） */

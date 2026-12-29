@@ -1,7 +1,7 @@
 # 清页 · 广告与干扰过滤 —— 商店上架文案
 
-**版本：** 0.3.1  
-**更新日期：** 2026-12-26  
+**版本：** 0.3.2（本地验收草稿，尚未提交商店）  
+**更新日期：** 2026-12-29  
 **适用商店：** Microsoft Edge 加载项（Microsoft Edge Add-ons）
 
 > **独立项目声明：** 清页是独立开发的通用网页净化工具，与任何网站或服务无关，不隶属于任何网站或服务，也未获得任何网站的授权、认可或赞助。本文案中不出现任何真实网站名称或商标，仅按“视频社区、社交动态、综合电商、模型社区”等通用类别描述适用场景；文案与配图中的 `www.xxx.com` 均为占位示例，不代表任何具体网站。
@@ -36,7 +36,10 @@
 - 自定义隐藏规则：一行一条，支持选择器、域名限定、例外与注释；保存前逐行校验，出错时禁用保存并给出原因。
 - 工具栏角标：显示当前页面已隐藏的数量（最多 99+）；跳转到新页面或不可注入脚本的页面时自动清空旧角标。
 - 中英双语界面：默认跟随浏览器界面语言，也可在弹窗底部用 `中文 / EN` 随时切换；弹窗文案、规则校验错误与页面拾取器提示会同步切换并保存到本机。
-- 免费开源提示：弹窗底部固定显示“免费开源 · 禁止倒卖或付费出售 · v0.3.1”，帮助用户识别未经授权的付费转售并确认当前版本。
+- 免费开源提示：弹窗底部固定显示“免费开源 · 禁止倒卖或付费出售 · v0.3.2”，帮助用户识别未经授权的付费转售并确认当前版本。
+- 同类批量拾取：元素拾取器按 `S` 或 `Tab` 切换同类模式（或 `Shift + 点击` 单次批量），一次隐藏所有相同稳定类名的元素，虚线框预览不改动页面属性，并自动拦截不安全选择器。
+- 已暂停站点管理：弹窗头部新增站点入口，集中查看已暂停站点，支持单个恢复或全部恢复；开关切换同步在页面上给出简短状态提示。
+- 规则编辑便捷性：自定义规则弹窗支持一键插入当前站点域名前缀并实时显示字符数。
 
 **适合的页面类型**
 
@@ -72,7 +75,7 @@ CleanPage is a general-purpose page cleaner for Microsoft Edge. It does one thin
 - Custom hiding rules: one per line, with selector, domain restriction, exceptions and comments; validated line by line before saving.
 - Toolbar badge showing how many items were hidden on the current page (up to 99+); stale badges are cleared when navigating to a new or unsupported page.
 - Bilingual interface (Simplified Chinese & English): follows the browser language by default and can be switched anytime with the `中文 / EN` control in the popup footer. Popup copy, rule validation errors and the page picker follow the selected language and the preference is saved locally.
-- Clear open-source notice in the popup footer (“Free & open source · Not for resale · v0.3.1”) to help users spot unauthorized paid resale and confirm the current version.
+- Clear open-source notice in the popup footer (“Free & open source · Not for resale · v0.3.2”) to help users spot unauthorized paid resale and confirm the current version.
 
 **Privacy & permissions**
 
@@ -134,6 +137,14 @@ CleanPage is a general-purpose page cleaner for Microsoft Edge. It does one thin
 - This is an independent project and is not affiliated with, endorsed by, or connected to any website or service.
 
 ## 7. 更新记录
+
+### 0.3.2 — 2026-12-29（本地验收版，尚未提交商店）
+
+> 注意：以下为 v0.3.2 文案草稿，v0.3.2 已发布到 GitHub，但尚未提交 Edge 商店（须等商店旧版审核完成且用户单独批准后再提交）。`store-assets/` 下商店宣传图与截图目前仍为 v0.3.1 画面（图中含 v0.3.1 字样），需在批准提交商店前统一重绘替换后再上传。
+
+- 启动与运行性能优化：内置规则惰性编译与按域名筛选缓存，首屏 CSS 优先注入、短标签异步补齐，普通文字变动不再触发全页重扫，弹窗并行启动并跳过不必要的文案重绘与角标 IPC。
+- 元素拾取器新增同类批量模式（`S` / `Tab` 切换或 `Shift + 点击`），带安全范围拦截与无侵入虚线预览。
+- 弹窗头部新增“已暂停的站点”管理弹层（单个恢复 / 全部恢复）；规则弹窗新增插入当前域名前缀与实时字数统计；开关切换在页面上显示简短轻提示；弹窗支持跨窗口配置实时同步。
 
 ### 0.3.1 — 2026-12-26
 

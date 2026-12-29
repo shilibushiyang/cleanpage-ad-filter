@@ -38,6 +38,7 @@
 4. **统计**：内容脚本统计本页隐藏数量（CSS 命中 + 标记元素，按最外层去重），通过 `qp:pageStats` 发给后台更新角标；弹窗读取同一统计。页面开始新导航时后台会先清空该标签页的旧角标，避免残留。
 5. **界面语言**：`i18n.js` 提供中英词典；`config.language` 保存 `auto / zh / en`，`auto` 跟随 `chrome.i18n.getUILanguage()`，其它语言回落中文。弹窗通过 `data-i18n*` 属性刷新静态文案，动态文案、规则校验错误、拾取器提示条和 toast 都按当前语言实时生成。
 6. **可靠性保护**：内容脚本用全局加载标记避免重复注入；MutationObserver 忽略扩展自身界面与样式的 DOM 变化；拾取器保存规则时检查 12000 字符上限；`background.js` 为暂停站点生成会话放行规则时跳过会让 `requestDomains` 整批失败的 IPv6 字面量；`getBaseDomain` 识别常见共享托管后缀，避免暂停一个页面连带整个平台。
+7. **性能与增量更新（v0.3.2）**：内置规则按分类惰性编译（关闭某分类时不编译该分类规则），`selectorsForHost` 以规则数组为键用 `WeakMap` 缓存按主机的筛选结果；自定义规则编译结果同样缓存。`filterValidSelectors` 用 `CSS.supports('selector(...)')` 与结果缓存避免逐条 DOM 查询探测。首屏同步注入 CSS，`scheduleInitialMarkers` 异步执行首次短标签标记；`MutationObserver` 忽略与短标签无关的普通 `characterData` 文本变化（如时钟/计数器），仅处理新增节点与相关变更并做突发合并；`markersDirty` 标志保证仅在标记可能失效时才重扫短标签，`getStats` 命中干净状态时不遍历 DOM。`visualSignature` 让仅改界面语言等非外观配置跳过全页样式重算；弹窗在语言未变时跳过静态文案重写，并行请求配置与当前标签页，并监听 `chrome.storage.onChanged` 同步外部变更（如页面拾取器写入规则）。后台角标记录每标签页上次文本，仅在变化时调用 `setBadgeText`。同类批量拾取预览通过 `#qp-picker` 内的绝对定位覆盖层绘制（最多 80 个框），不给被匹配元素添加任何属性或 class，避免触发宿主页面自身的 MutationObserver / 框架重渲染。
 
 ## 3. 桌面化时可直接复用的部分
 

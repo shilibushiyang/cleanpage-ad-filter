@@ -235,7 +235,7 @@ async function main() {
               };
             } catch (err) { return { error: String(err) }; }
           })()`);
-          if (info && info.isPopup && info.version === '0.3.1' && info.hasTabs) {
+          if (info && info.isPopup && info.version === '0.3.2' && info.hasTabs) {
             extId = id;
             popup = cand;
             popupTarget = candidateTarget;
@@ -502,8 +502,8 @@ async function main() {
     check('弹窗当前站点：主机名、通用规则徽标、站点开关、版本号、配置仅保存在本机',
       initPopup.host === 'www.example.com' && initPopup.badge === '通用规则' && initPopup.badgeClass.includes('badge--generic') &&
         initPopup.siteChecked === 'true' && initPopup.siteDisabled === false && initPopup.master === 'true' &&
-        initPopup.version === 'v0.3.1' && initPopup.allText.includes('配置仅保存在本机') &&
-        initPopup.allText.includes('免费开源 · 禁止倒卖或付费出售 · v0.3.1'),
+        initPopup.version === 'v0.3.2' && initPopup.allText.includes('配置仅保存在本机') &&
+        initPopup.allText.includes('免费开源 · 禁止倒卖或付费出售 · v0.3.2'),
       { host: initPopup.host, badge: initPopup.badge, version: initPopup.version });
     check('弹窗初始统计：本页已隐藏 7、生效规则为正数、角标同步为 7、选取元素按钮可用',
       initPopup.hidden === '7' && /生效规则 \d+ 条 · 请求拦截开/.test(initPopup.summary) && initPopup.catSummary === '全部开启' &&
@@ -1018,7 +1018,7 @@ async function main() {
     check('切换 English：配置写入 language=en，弹窗静态/动态文案与摘要全部切到英文',
       !!enCfg && enState.host === 'www.example.com' && enState.hidden === '7' &&
         enState.badge === 'General rules' && /^\d+ active rules · Request blocking on$/.test(enState.summary) &&
-        enState.catSummary === 'All on' && enState.version === 'v0.3.1' &&
+        enState.catSummary === 'All on' && enState.version === 'v0.3.2' &&
         enMeta.htmlLang === 'en' && enMeta.title === 'CleanPage · Ad & Clutter Filter' &&
         enMeta.active.length === 1 && enMeta.active[0] === 'en' &&
         enMeta.siteLabel === 'Current site' && enMeta.hiddenLabel === 'Hidden on this page' &&
@@ -1193,6 +1193,174 @@ async function main() {
     check('拾取保存：customRules 追加 example.com###ex-pick-target，角标增加为 8',
       !!pickedCfg && pickedCfg.customRules === 'example.com###ex-pick-target' && pickedBadge === '8',
       { rules: pickedCfg && pickedCfg.customRules, badge: pickedBadge });
+
+    // ---------------------------------------------------------------------
+    // v0.3.2 新增功能回归：同类批量拾取、已暂停站点弹层、域名前缀插入、页面轻提示
+    // ---------------------------------------------------------------------
+    await reader.evaluate(`(async () => {
+      const cur = (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'] || {};
+      await chrome.storage.local.set({ qp_config_v1: { ...cur, customRules: '', disabledSites: [] } });
+      return true;
+    })()`);
+    await sleep(250);
+    await page.evaluate(`(() => {
+      const old = document.getElementById('grp-test-wrap');
+      if (old) old.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'grp-test-wrap';
+      wrap.style.cssText = 'position:relative;margin:16px;padding:8px;border:1px solid #ccc;background:#fff;';
+      for (let i = 0; i < 5; i += 1) {
+        const card = document.createElement('section');
+        card.className = 'promo-group-card';
+        card.style.cssText = 'display:block;width:240px;height:40px;margin:4px;padding:4px;background:#f4f4f4;';
+        card.textContent = 'Promo unit number ' + i;
+        wrap.appendChild(card);
+      }
+      document.body.appendChild(wrap);
+      return document.querySelectorAll('.promo-group-card').length;
+    })()`);
+    await sleep(250);
+
+    const startGroupPicker = await reader.evaluate(`new Promise((resolve) => {
+      chrome.tabs.sendMessage(${Number(pageTabId)}, { type: 'qp:pickerStart' }, (res) => {
+        const err = chrome.runtime.lastError;
+        resolve(err ? null : res);
+      });
+    })`);
+    check('v0.3.2 同类拾取：通过扩展消息成功启动拾取器', !!(startGroupPicker && startGroupPicker.ok), startGroupPicker);
+    await page.send('Page.bringToFront');
+    await page.evaluate(`document.querySelector('.promo-group-card').scrollIntoView({ block: 'center' })`);
+    await sleep(200);
+    const grpRect = await page.evaluate(`(() => {
+      const r = document.querySelector('.promo-group-card').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: grpRect.x, y: grpRect.y });
+    await sleep(150);
+    await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83 });
+    await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83 });
+    await sleep(200);
+    const grpPreview = await page.evaluate(`(() => {
+      const bar = document.querySelector('#qp-picker .qp-pk-bar');
+      const tip = document.querySelector('#qp-picker .qp-pk-tip');
+      const cards = [...document.querySelectorAll('.promo-group-card')];
+      return {
+        bar: bar ? bar.textContent : '',
+        tip: tip ? tip.textContent : '',
+        boxes: document.querySelectorAll('#qp-picker .qp-pk-group-box').length,
+        cards: cards.length,
+        cleanDom: cards.every((c) => c.attributes.length <= 3),
+      };
+    })()`);
+    check('v0.3.2 按 S 进入同类模式：提示条显示同类模式、预览虚线框覆盖 5 个匹配项且不改动页面元素属性',
+      grpPreview.bar.includes('同类模式') && grpPreview.tip.includes('5') && grpPreview.boxes === 5 && grpPreview.cards === 5 && grpPreview.cleanDom,
+      grpPreview);
+
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: grpRect.x, y: grpRect.y, button: 'left', clickCount: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: grpRect.x, y: grpRect.y, button: 'left', clickCount: 1 });
+    const groupToastOk = await waitFor(async () => {
+      try {
+        return await page.evaluate(`!!document.querySelector('#qp-toast') && document.querySelector('#qp-toast').textContent.includes('已隐藏 5 个相似元素，规则已保存')`);
+      } catch (err) { return false; }
+    }, 4000, 120);
+    const groupResult = await page.evaluate(`({
+      hiddenCount: [...document.querySelectorAll('.promo-group-card')].filter((el) => getComputedStyle(el).display === 'none').length,
+      pickerOpen: !!document.getElementById('qp-picker'),
+    })`);
+    const groupCfg = await waitFor(async () => {
+      const cfg = await reader.evaluate(`(async () => (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'] || null)()`);
+      return cfg && cfg.customRules.includes('##section.promo-group-card') ? cfg : null;
+    }, 3000, 120);
+    check('v0.3.2 同类模式单击一次：保存一条类名规则并隐藏全部 5 个同类元素，提示已隐藏 5 个',
+      !!groupToastOk && groupResult.hiddenCount === 5 && groupResult.pickerOpen === false && !!groupCfg,
+      { groupToastOk, groupResult, rules: groupCfg && groupCfg.customRules });
+
+    // 已暂停站点弹层
+    await reader.evaluate(`(async () => {
+      const cur = (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'] || {};
+      await chrome.storage.local.set({ qp_config_v1: { ...cur, disabledSites: ['example.com', 'paused-demo.example'] } });
+      return true;
+    })()`);
+    await sleep(300);
+    await reader.evaluate(`document.getElementById('sitesBtn').click()`);
+    await sleep(120);
+    const sitesOpenState = await reader.evaluate(`({
+      hidden: document.getElementById('sitesModal').hidden,
+      items: document.querySelectorAll('#pausedList .paused-item').length,
+      emptyHidden: document.getElementById('pausedEmpty').hidden,
+      badge: document.getElementById('pausedCount').textContent,
+      badgeHidden: document.getElementById('pausedCount').hidden,
+    })`);
+    check('v0.3.2 已暂停站点弹层：点击头部按钮打开，列出 2 个暂停站点与徽标数量',
+      sitesOpenState.hidden === false && sitesOpenState.items === 2 && sitesOpenState.emptyHidden === true && sitesOpenState.badge === '2' && sitesOpenState.badgeHidden === false,
+      sitesOpenState);
+
+    await reader.evaluate(`document.querySelector('.paused-restore[data-domain="paused-demo.example"]').click()`);
+    const oneRemoved = await waitFor(async () => {
+      const cfg = await reader.evaluate(`(async () => (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'] || null)()`);
+      return cfg && cfg.disabledSites.length === 1 && cfg.disabledSites[0] === 'example.com' ? true : null;
+    }, 3000, 120);
+    await sleep(120);
+    const afterOneRestore = await reader.evaluate(`({ items: document.querySelectorAll('#pausedList .paused-item').length, hiddenBadge: document.getElementById('pausedCount').hidden })`);
+    check('v0.3.2 已暂停站点弹层：单个恢复只移除目标站点并同步列表与徽标',
+      oneRemoved === true && afterOneRestore.items === 1 && afterOneRestore.hiddenBadge === false, afterOneRestore);
+
+    await reader.evaluate(`document.getElementById('resumeAllBtn').click()`);
+    const allRemoved = await waitFor(async () => {
+      const cfg = await reader.evaluate(`(async () => (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'] || null)()`);
+      return cfg && cfg.disabledSites.length === 0 ? true : null;
+    }, 3000, 120);
+    await sleep(120);
+    const afterAllRestore = await reader.evaluate(`({
+      items: document.querySelectorAll('#pausedList .paused-item').length,
+      emptyHidden: document.getElementById('pausedEmpty').hidden,
+      badgeHidden: document.getElementById('pausedCount').hidden,
+      modalOpen: !document.getElementById('sitesModal').hidden,
+    })`);
+    await reader.evaluate(`document.getElementById('sitesDoneBtn').click()`);
+    const sitesClosed = await reader.evaluate(`document.getElementById('sitesModal').hidden`);
+    check('v0.3.2 已暂停站点弹层：全部恢复清空 disabledSites、展示空状态并正常关闭弹层',
+      allRemoved === true && afterAllRestore.items === 0 && afterAllRestore.emptyHidden === false && afterAllRestore.badgeHidden === true && afterAllRestore.modalOpen === true && sitesClosed === true,
+      afterAllRestore);
+
+    // 规则弹窗：插入域名前缀与字数统计，取消不写入
+    const rulesBeforeModal = await reader.evaluate(`(async () => (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'].customRules)()`);
+    await reader.evaluate(`document.getElementById('rulesBtn').click()`);
+    await sleep(100);
+    const insertResult = await reader.evaluate(`(() => {
+      const before = document.getElementById('rulesInput').value;
+      document.getElementById('insertDomainBtn').click();
+      const input = document.getElementById('rulesInput');
+      const chip = document.getElementById('insertDomainBtn');
+      const cardRect = document.querySelector('#modal .modal-card').getBoundingClientRect();
+      return {
+        before,
+        after: input.value,
+        hasPrefix: input.value.includes('##'),
+        charCount: document.getElementById('rulesCharCount').textContent,
+        expectedCharCount: input.value.length + ' / 12000',
+        chipVisible: chip.getBoundingClientRect().width > 0,
+        cardH: Math.round(cardRect.height),
+      };
+    })()`);
+    await reader.evaluate(`document.getElementById('modalCancel').click()`);
+    const rulesAfterCancel = await reader.evaluate(`(async () => (await chrome.storage.local.get('qp_config_v1'))['qp_config_v1'].customRules)()`);
+    check('v0.3.2 规则弹窗：插入域名前缀按钮写入“域名##”并更新字数统计，弹层高度 < 520 且取消不保存',
+      insertResult.chipVisible && insertResult.hasPrefix && insertResult.charCount === insertResult.expectedCharCount && insertResult.cardH < 520 &&
+        rulesBeforeModal === rulesAfterCancel,
+      { insertResult, rulesAfterCancel });
+
+    // 开关同步到页面的轻提示消息接口：不计入隐藏元素数、不影响页面布局外元素
+    const toastMsgRes = await reader.evaluate(`new Promise((resolve) => {
+      chrome.tabs.sendMessage(${Number(pageTabId)}, { type: 'qp:toast', text: '清页：轻提示测试' }, (res) => {
+        const err = chrome.runtime.lastError;
+        resolve(err ? null : res);
+      });
+    })`);
+    await sleep(80);
+    const toastOnPage = await page.evaluate(`document.getElementById('qp-toast') ? document.getElementById('qp-toast').textContent : ''`);
+    check('v0.3.2 页面轻提示：qp:toast 在页面展示指定提示文案并返回 ok',
+      !!(toastMsgRes && toastMsgRes.ok) && toastOnPage === '清页：轻提示测试', { toastMsgRes, toastOnPage });
 
     // 导航到不支持内容脚本的页面：旧角标必须在 loading 时清掉，不能残留
     await page.send('Page.navigate', { url: 'about:blank' });
